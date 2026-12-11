@@ -11,7 +11,7 @@ O projeto é uma página estática (HTML + CSS + JavaScript), pensada para ser h
 ## 📋 Funcionalidades
 
 - **Mapa interativo** (Leaflet + OpenStreetMap) centralizado em Campos do Jordão, com o contorno do município obtido da API de malhas do IBGE.
-- **10 localidades principais** marcadas no mapa com cores indicando o nível de risco (baixo, moderado, alto).
+- **10 localidades principais** marcadas no mapa com cores indicando o nível de risco.
 - **Cards por localidade** exibindo:
   - Chuva acumulada nas últimas 24 h;
   - Chuva acumulada nas últimas 72 h;
@@ -25,15 +25,21 @@ O projeto é uma página estática (HTML + CSS + JavaScript), pensada para ser h
 
 ## 🧠 Como o risco é calculado
 
-A lógica é intencionalmente simples e transparente:
+A lógica é intencionalmente simples e transparente. A classificação usa a **chuva acumulada em 72 horas**:
 
 | Chuva acumulada em 72 h | Nível de risco |
 |--------------------------|----------------|
-| Menos de 50 mm           | 🟢 Baixo       |
-| 50 mm a 79,9 mm          | 🟡 Moderado    |
-| 80 mm ou mais            | 🔴 Alto        |
+| Menos de 50 mm           | 🟢 Baixo |
+| 50 mm a 79,9 mm          | 🟡 Moderado |
+| 80 mm a 149,9 mm         | 🔴 Alto |
+| 150 mm a 199,9 mm        | 🟣 Muito Alto |
+| 200 mm ou mais           | ⚫ Extremamente Alto |
 
-O limiar de **80 mm em 72 h** é usado como referência para a região da Serra da Mantiqueira (Campos do Jordão), com base em literatura técnica e nos limiares operacionais associados ao CEMADEN.
+### Origem dos limiares
+
+- **80 mm / 72 h** — valor amplamente citado na literatura técnica sobre a Serra da Mantiqueira (Campos do Jordão) e associado a limiares operacionais do CEMADEN. É o limiar consolidado que separa "atenção" de "alerta".
+- **50 mm / 72 h** — faixa intermediária de monitoramento preventivo.
+- **150 mm e 200 mm / 72 h** — **extensões operacionais** propostas neste projeto para diferenciar eventos extremos. Não são limiares oficiais do CEMADEN e devem ser revistos conforme dados locais da Defesa Civil e do CEMADEN.
 
 > **Limitação:** o cálculo considera apenas a chuva acumulada. Não são avaliados umidade do solo, declividade, cobertura vegetal, histórico de escorregamentos ou outros fatores que influenciam o risco real. Por isso, o resultado deve ser tratado como **indicativo**, nunca como alerta oficial.
 
@@ -41,7 +47,7 @@ O limiar de **80 mm em 72 h** é usado como referência para a região da Serra 
 
 ## 🛰️ Fonte dos dados
 
-- **Clima e chuva:** [Open-Meteo](https://open-meteo.com/) — endpoint `forecast` com `past_days=7` e `hourly=precipitation`, consultado para múltiplas coordenadas em uma única requisição.
+- **Clima e chuva:** [Open-Meteo](https://open-meteo.com/) — endpoint `forecast` com `past_days=7`, `hourly=precipitation` e `current=temperature_2m,wind_speed_10m`, consultado para múltiplas coordenadas em uma única requisição.
 - **Contorno do município:** [API de Malhas do IBGE](https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3509700) (código IBGE de Campos do Jordão: `3509700`).
 - **Mapa base:** [OpenStreetMap](https://www.openstreetmap.org/) via [Leaflet](https://leafletjs.com/).
 
@@ -58,100 +64,3 @@ Todas as fontes são públicas e gratuitas, sem necessidade de chave de API.
 5. Escolha o branch `main` e a pasta `/ (root)`.
 6. Salve e aguarde alguns minutos.
 7. O painel estará disponível em:
-   ```
-   https://SEU-USUARIO.github.io/monitor-campos-jordao/
-   ```
-
----
-
-## 🧩 Como incorporar no Google Sites
-
-1. Abra o editor do Google Sites.
-2. Clique em **Inserir → Incorporar → Por URL**.
-3. Cole a URL gerada pelo GitHub Pages.
-4. Ajuste o tamanho do bloco de incorporação conforme necessário.
-5. Publique o site.
-
-> O Google Sites executa o conteúdo incorporado em um iframe. Como o painel é totalmente estático e não depende de popups ou redirecionamentos, ele funciona bem nesse ambiente.
-
----
-
-## 🛠️ Estrutura do projeto
-
-```
-monitor-campos-jordao/
-├── index.html   # Página completa (HTML + CSS + JavaScript)
-└── README.md    # Este arquivo
-```
-
-Não há dependências de build, `node_modules`, frameworks ou etapa de compilação. Basta abrir o `index.html` em qualquer navegador moderno.
-
----
-
-## ✏️ Como personalizar
-
-### Alterar as localidades monitoradas
-
-No início do `<script>`, edite o array `LOCATIONS`:
-
-```js
-const LOCATIONS = [
-    { name: "Vila Abernéssia", lat: -22.74186, lng: -45.59465 },
-    { name: "Vila Capivari",   lat: -22.71752, lng: -45.56844 },
-    // adicione ou remova entradas conforme necessário
-];
-```
-
-O Open-Meteo aceita múltiplas coordenadas em uma única requisição, então aumentar o número de localidades não exige mudanças adicionais no código — apenas observe que mais coordenadas tornam a resposta um pouco mais pesada.
-
-### Ajustar os limiares de risco
-
-No início do `<script>`:
-
-```js
-const THRESHOLD_ALTO = 80;      // mm / 72h → risco alto
-const THRESHOLD_MODERADO = 50;  // mm / 72h → risco moderado
-```
-
-Altere os valores conforme a referência técnica que desejar adotar, documentando a fonte no README.
-
----
-
-## 🧪 Testando localmente
-
-Como o projeto é estático, você pode:
-
-- Abrir o `index.html` diretamente no navegador; **ou**
-- Servir a pasta com um servidor local simples, por exemplo:
-  ```bash
-  python -m http.server 8000
-  ```
-  e acessar `http://localhost:8000`.
-
----
-
-## 📌 Limitações conhecidas
-
-- O risco é calculado **apenas** com base na chuva acumulada em 72 h.
-- A série histórica exibida cobre **7 dias** (limite da consulta `past_days` usada).
-- A API do Open-Meteo pode apresentar instabilidade ocasional; nesse caso, os cards exibem uma mensagem de erro em vez de dados.
-- Não há cache local: cada carregamento consulta a API novamente.
-
----
-
-## 📄 Licença
-
-Este projeto é de uso livre para fins educacionais e informativos. Os dados exibidos pertencem às respectivas fontes (Open-Meteo, IBGE, OpenStreetMap) e estão sujeitos às suas próprias licenças de uso.
-
----
-
-## 🙌 Créditos
-
-- Dados meteorológicos: [Open-Meteo](https://open-meteo.com/)
-- Malha municipal: [IBGE](https://servicodados.ibge.gov.br/)
-- Mapa base: [OpenStreetMap](https://www.openstreetmap.org/) e [Leaflet](https://leafletjs.com/)
-- Limiares de chuva: literatura técnica sobre a Serra da Mantiqueira / CEMADEN
-
----
-
-**Em caso de emergência, ligue 199 (Defesa Civil) ou 193 (Bombeiros).**

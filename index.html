@@ -17,11 +17,20 @@
         .card.baixo { border-left-color: #27ae60; }
         .card.moderado { border-left-color: #f39c12; }
         .card.alto { border-left-color: #c0392b; }
+        .card.muito-alto { border-left-color: #6c3483; }
+        .card.extremo { border-left-color: #1a1a2e; }
         .card h3 { margin: 0 0 10px 0; font-size: 1em; color: #1b4d3e; display: flex; justify-content: space-between; align-items: center; }
         .badge { padding: 2px 8px; border-radius: 12px; font-size: 0.7em; font-weight: bold; text-transform: uppercase; }
         .badge.baixo { background: #d4efdf; color: #1e8449; }
         .badge.moderado { background: #f9e79f; color: #7d6608; }
         .badge.alto { background: #f5b7b1; color: #78281f; }
+        .badge.muito-alto { background: #e8daef; color: #4a235a; }
+        .badge.extremo { background: #d5d8dc; color: #17202a; animation: pulse 1.5s infinite; }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.55; }
+            100% { opacity: 1; }
+        }
         .metric { display: flex; justify-content: space-between; font-size: 0.85em; padding: 3px 0; border-bottom: 1px solid #f0f0f0; }
         .metric:last-child { border-bottom: none; }
         .error { color: #c0392b; font-size: 0.8em; font-style: italic; }
@@ -37,7 +46,7 @@
 
 <header>
     <h1>🌲 Campos do Jordão — Clima & Chuva</h1>
-    <p>10 localidades principais | Dados reais Open-Meteo | Limiar de referência CEMADEN</p>
+    <p>10 localidades principais | Dados reais Open-Meteo | Limiares de referência CEMADEN</p>
 </header>
 
 <div class="disclaimer">
@@ -73,10 +82,22 @@ const LOCATIONS = [
     { name: "Bairro da Campista",lat: -22.67612, lng: -45.59320 }
 ];
 
-// ============ LIMIAR DE CAMPOS DO JORDÃO (referência CEMADEN/PPDC) ============
-// Literatura: 80 mm / 72h é o limiar crítico para a Serra da Mantiqueira (Campos do Jordão)
-const THRESHOLD_ALTO = 80;     // mm / 72h → risco alto
-const THRESHOLD_MODERADO = 50; // mm / 72h → risco moderado
+// ============ LIMIARES DE CAMPOS DO JORDÃO (referência CEMADEN/PPDC) ============
+// Literatura: 80 mm / 72h é o limiar crítico para a Serra da Mantiqueira (Campos do Jordão).
+// Faixas adicionais (150 mm e 200 mm) são extensões operacionais para eventos extremos.
+const THRESHOLD_MODERADO    = 50;   // mm / 72h → risco moderado
+const THRESHOLD_ALTO        = 80;   // mm / 72h → risco alto
+const THRESHOLD_MUITO_ALTO  = 150;  // mm / 72h → risco muito alto
+const THRESHOLD_EXTREMO     = 200;  // mm / 72h → risco extremamente alto
+
+// Classifica o risco a partir da chuva acumulada em 72h
+function classificarRisco(rain72) {
+    if (rain72 >= THRESHOLD_EXTREMO)    return 'extremo';
+    if (rain72 >= THRESHOLD_MUITO_ALTO) return 'muito-alto';
+    if (rain72 >= THRESHOLD_ALTO)       return 'alto';
+    if (rain72 >= THRESHOLD_MODERADO)   return 'moderado';
+    return 'baixo';
+}
 
 // ============ MAPA ============
 const map = L.map('map').setView([-22.7380, -45.5910], 12);
@@ -93,14 +114,22 @@ fetch('https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3509700?formato
 
 // ============ UTILITÁRIOS ============
 function formatDate(d) { return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); }
-function getRiskColor(r) { return r === 'alto' ? '#c0392b' : (r === 'moderado' ? '#f39c12' : '#27ae60'); }
+function getRiskColor(r) {
+    switch (r) {
+        case 'extremo':    return '#1a1a2e'; // quase preto
+        case 'muito-alto': return '#6c3483'; // roxo
+        case 'alto':       return '#c0392b'; // vermelho
+        case 'moderado':   return '#f39c12'; // laranja
+        default:           return '#27ae60'; // verde
+    }
+}
 function getRiskBadgeClass(r) { return r; }
 
 // ============ BUSCA DE DADOS (Open-Meteo, 7 dias passados) ============
-// Monta URL com múltiplas coordenadas separadas por vírgula (suportado pelo Open-Meteo) [citation:2][citation:5]
+// Monta URL com múltiplas coordenadas separadas por vírgula (suportado pelo Open-Meteo)
 const lats = LOCATIONS.map(l => l.lat).join(',');
 const lons = LOCATIONS.map(l => l.lng).join(',');
-const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation&past_days=7&timezone=auto`;
+const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation&current=temperature_2m,wind_speed_10m&past_days=7&timezone=auto`;
 
 fetch(url)
     .then(r => {
@@ -108,9 +137,9 @@ fetch(url)
         return r.json();
     })
     .then(data => {
-        // Quando múltiplas coordenadas, a resposta é um array de objetos [citation:5]
+        // Quando múltiplas coordenadas, a resposta é um array de objetos
         const results = Array.isArray(data) ? data : [data];
-        
+
         const cardsContainer = document.getElementById('cards');
         const historyBody = document.getElementById('history-body');
         const allHistoryRows = [];
@@ -133,7 +162,6 @@ fetch(url)
                 dailyRain[dateStr] += (hourly.precipitation[i] || 0);
             });
 
-            const dates = Object.keys(dailyRain).sort();
             const today = new Date();
             const last7 = [];
             for (let d = 6; d >= 0; d--) {
@@ -146,11 +174,9 @@ fetch(url)
             // Acumulados
             const rain24 = last7[last7.length - 1]?.rain || 0;
             const rain72 = last7.slice(-3).reduce((s, x) => s + x.rain, 0);
-            
-            // Risco baseado no limiar de 72h
-            let risk = 'baixo';
-            if (rain72 >= THRESHOLD_ALTO) risk = 'alto';
-            else if (rain72 >= THRESHOLD_MODERADO) risk = 'moderado';
+
+            // Risco baseado nos limiares
+            const risk = classificarRisco(rain72);
 
             // Marcador no mapa
             L.circleMarker([loc.lat, loc.lng], {
@@ -172,7 +198,9 @@ fetch(url)
                 <div class="metric"><span>🌧️ Chuva 72h</span> <strong>${rain72.toFixed(1)} mm</strong></div>
                 <div class="metric"><span>🌡️ Temperatura agora</span> <strong>${res.current?.temperature_2m ?? '—'} °C</strong></div>
                 <div class="metric"><span>💨 Vento</span> <strong>${res.current?.wind_speed_10m ?? '—'} km/h</strong></div>
-                <div class="metric" style="font-size:0.75em; color:#888;">Limiar 72h: ${THRESHOLD_ALTO} mm (CEMADEN/Campos do Jordão)</div>
+                <div class="metric" style="font-size:0.75em; color:#888;">
+                    Limiares 72h: 50 / 80 / 150 / 200 mm (CEMADEN/Campos do Jordão)
+                </div>
             `;
             cardsContainer.appendChild(card);
 
@@ -182,9 +210,7 @@ fetch(url)
                     .filter(x => x.date <= day.date)
                     .slice(-3)
                     .reduce((s, x) => s + x.rain, 0);
-                let dayRisk = 'baixo';
-                if (dayRain72 >= THRESHOLD_ALTO) dayRisk = 'alto';
-                else if (dayRain72 >= THRESHOLD_MODERADO) dayRisk = 'moderado';
+                const dayRisk = classificarRisco(dayRain72);
 
                 allHistoryRows.push({
                     date: day.date,
