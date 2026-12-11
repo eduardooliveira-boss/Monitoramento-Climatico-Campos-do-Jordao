@@ -54,13 +54,3 @@ A lógica é intencionalmente simples e transparente. A classificação usa a **
 Todas as fontes são públicas e gratuitas, sem necessidade de chave de API.
 
 ---
-
-## 🚀 Como publicar no GitHub Pages
-
-1. Crie um repositório público no GitHub (ex.: `monitor-campos-jordao`).
-2. Adicione o arquivo `index.html` (o código do painel) na raiz do repositório.
-3. Vá em **Settings → Pages**.
-4. Em **Source**, selecione **Deploy from a branch**.
-5. Escolha o branch `main` e a pasta `/ (root)`.
-6. Salve e aguarde alguns minutos.
-7. O painel estará disponível em:
