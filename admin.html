@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo — Monitoramento Campos do Jordão</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #eef5f9; --card-bg: #ffffff; --text: #2c3e50;
+            --primary: #1b4d3e; --accent: #0284c7; --border: #d1d5db;
+            --danger: #c0392b; --warn: #f39c12; --ok: #27ae60; --purple: #6c3483; --dark: #1a1a2e;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
+        header { text-align: center; background: linear-gradient(135deg, #0f172a, var(--primary)); color: white; padding: 18px; border-radius: 12px; margin-bottom: 18px; }
+        header h1 { margin: 0 0 4px 0; font-size: 1.45em; }
+        header p { margin: 0; font-size: 0.86em; opacity: 0.9; }
+
+        /* Grid conforme o croqui Admin */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            grid-template-rows: auto auto auto;
+            gap: 18px;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+        .card {
+            background: var(--card-bg); border-radius: 12px; padding: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border);
+            display: flex; flex-direction: column;
+        }
+        .card h2 {
+            font-size: 1em; color: var(--primary); margin: 0 0 12px 0;
+            border-bottom: 2px solid var(--bg); padding-bottom: 8px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .span-2 { grid-column: span 2; }
+
+        /* Medidor Ilustrativo */
+        .gauge-container { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 1; }
+        .gauge-visual { position: relative; width: 110px; height: 260px; display: flex; align-items: flex-end; perspective: 800px; margin-bottom: 16px; }
+        .gauge-body { position: relative; width: 100%; height: 100%; border: 3px solid #64748b; border-radius: 8px 8px 4px 4px; background: #f8fafc; transform: rotateY(-10deg); box-shadow: inset 0 0 15px rgba(0,0,0,0.1); overflow: hidden; z-index: 2; }
+        .gauge-water { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, #38bdf8, #0284c7); transition: height 1s ease; }
+        .gauge-water::before { content: ""; position: absolute; top: -5px; left: 0; right: 0; height: 10px; background: #7dd3fc; border-radius: 50%; opacity: 0.8; }
+        .gauge-mark { position: absolute; left: 0; right: 0; border-top: 1px dashed #f59e0b; z-index: 3; }
+        .gauge-label { position: absolute; right: -42px; top: -8px; font-size: 0.72em; font-weight: bold; color: #d97706; }
+        .gauge-memory { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 6px; text-align: center; font-size: 0.7em; font-weight: bold; color: #b45309; background: #fef3c7; padding: 4px 6px; border-radius: 6px; border: 1px solid #f59e0b; }
+
+        /* Tabelas */
+        .table-container { overflow: auto; max-height: 380px; border: 1px solid var(--border); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+        th { background: #e2e8f0; color: var(--text); position: sticky; top: 0; padding: 9px 8px; text-align: left; z-index: 10; font-weight: 700; }
+        td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .row-2000 { background-color: #fef3c7; font-weight: bold; border-bottom: 2px solid #f59e0b; }
+        .row-current { background-color: #f0fdf4; }
+        .badge { padding: 2px 7px; border-radius: 10px; font-size: 0.72em; font-weight: bold; text-transform: uppercase; white-space: nowrap; }
+        .b-baixo { background: #d4efdf; color: #1e8449; }
+        .b-mod { background: #f9e79f; color: #7d6608; }
+        .b-alto { background: #f5b7b1; color: #78281f; }
+        .b-muito { background: #e8daef; color: #4a235a; }
+        .b-ext { background: #d5d8dc; color: #17202a; }
+
+        /* Botões */
+        .btn { background: var(--primary); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.88em; transition: background 0.2s; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+        .btn:hover { background: #143d31; }
+        .btn:disabled { background: #64748b; cursor: wait; }
+        .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+        .btn-sm { padding: 6px 12px; font-size: 0.8em; }
+
+        /* Mapa */
+        #map-regional { width: 100%; height: 420px; border-radius: 8px; border: 2px solid var(--border); z-index: 1; }
+        .map-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 0.76em; color: #555; }
+        .map-legend span::before { content: "● "; font-size: 1em; }
+        .lg-baixo::before { color: var(--ok); }
+        .lg-mod::before { color: var(--warn); }
+        .lg-alto::before { color: var(--danger); }
+        .lg-muito::before { color: var(--purple); }
+        .lg-ext::before { color: var(--dark); }
+
+        /* Gráficos */
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+        .chart-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; height: 280px; position: relative; }
+        .chart-box h4 { margin: 0 0 8px 0; font-size: 0.82em; color: var(--primary); text-transform: uppercase; }
+        .chart-canvas-wrap { position: relative; height: calc(100% - 26px); width: 100%; }
+
+        /* Tela de senha */
+        #login-screen { position: fixed; inset: 0; background: #0f172a; display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .login-box { background: #1e293b; padding: 28px; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); color: #f8fafc; width: 320px; text-align: center; border: 1px solid #334155; }
+        .login-box h3 { margin: 0 0 8px 0; color: #38bdf8; }
+        .login-box p { font-size: 0.8em; color: #94a3b8; margin: 0 0 16px 0; }
+        .login-box input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; margin-bottom: 12px; font-size: 0.9em; outline: none; }
+        .login-box input:focus { border-color: #38bdf8; }
+        .login-error { color: #f87171; font-size: 0.78em; min-height: 18px; margin-bottom: 8px; }
+
+        .subtitle-sm { font-size: 0.76em; color: #64748b; margin: -6px 0 10px 0; }
+
+        @media (max-width: 900px) {
+            .admin-grid { grid-template-columns: 1fr; }
+            .span-2 { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============ TELA DE ACESSO SIMPLES ============ -->
+<div id="login-screen">
+    <div class="login-box">
+        <h3>🔒 Painel Administrativo</h3>
+        <p>Acesso restrito à equipe de monitoramento.</p>
+        <input type="password" id="pwd" placeholder="Digite a senha" onkeydown="if(event.key==='Enter') tentarLogin()">
+        <div class="login-error" id="login-error"></div>
+        <button class="btn" style="width:100%;" onclick="tentarLogin()">Entrar</button>
+        <p style="margin-top:12px; font-size:0.7em; color:#64748b;">Senha padrão: <code>campos2026</code> (altere no código)</p>
+    </div>
+</div>
+
+<div id="admin-content" style="display:none;">
+
+<header>
+    <h1>🛠️ Painel Administrativo — Defesa & Análise Climática</h1>
+    <p>Campos do Jordão e Municípios Vizinhos | Abalos Sísmicos Globais | Dados em Tempo Quase Real</p>
+</header>
+
+<div class="admin-grid">
+
+    <!-- ===== 1. MEDIDOR ILUSTRATIVO (ESQUERDA SUPERIOR) ===== -->
+    <div class="card">
+        <h2>Medidor Ilustrativo</h2>
+        <p class="subtitle-sm">Pior cenário regional (5 dias) — base 400 mm</p>
+        <div class="gauge-container">
+            <div class="gauge-visual">
+                <div class="gauge-memory">🕰️ 2000: 453 mm</div>
+                <div class="gauge-body">
+                    <div class="gauge-water" id="gauge-water" style="height: 0%;"></div>
+                    <div class="gauge-mark" style="bottom: 25%;"><div class="gauge-label">100mm</div></div>
+                    <div class="gauge-mark" style="bottom: 50%;"><div class="gauge-label">200mm</div></div>
+                    <div class="gauge-mark" style="bottom: 75%;"><div class="gauge-label">300mm</div></div>
+                    <div class="gauge-mark" style="bottom: 100%;"><div class="gauge-label">400mm</div></div>
+                </div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 1.7em; font-weight: bold; color: #0284c7;" id="gauge-value">0 mm</div>
+                <div style="font-size: 0.78em; color: #64748b;" id="gauge-origin">—</div>
+            </div>
+            <button class="btn" onclick="carregarTudo()" id="btn-update-main">🔄 Atualizar Tudo</button>
+        </div>
+    </div>
+
+    <!-- ===== 2. TABELA DE DADOS (DIREITA SUPERIOR) ===== -->
+    <div class="card">
+        <h2>Tabela de Dados</h2>
+        <p class="subtitle-sm">Dados do ano 2000 + dados atuais (chuva, temperatura, vento, UV, abalos sísmicos)</p>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Chuva</th>
+                        <th>Temp</th>
+                        <th>Vento</th>
+                        <th>UV</th>
+                        <th>Evento / Abalo Sísmico</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-admin">
+                    <!-- Preenchido via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===== 3. MAPA REGIONAL (INFERIOR ESQUERDO) ===== -->
+    <div class="card">
+        <h2>Mapa Regional — Municípios ao Redor</h2>
+        <p class="subtitle-sm">Limites visíveis via IBGE · Campos do Jordão em destaque</p>
+        <div id="map-regional"></div>
+        <div class="map-legend">
+            <span class="lg-baixo">&lt; 50mm</span>
+            <span class="lg-mod">50–79mm</span>
+            <span class="lg-alto">80–149mm</span>
+            <span class="lg-muito">150–199mm</span>
+            <span class="lg-ext">≥ 200mm</span>
+        </div>
+    </div>
+
+    <!-- ===== 4. TABELA MUNICÍPIOS VIZINHOS (INFERIOR DIREITO) ===== -->
+    <div class="card">
+        <h2>Tabela de Dados dos Municípios Vizinhos</h2>
+        <p class="subtitle-sm">Chuva (mm) · Vento · Acumulado 5 dias / 3 dias / Hoje</p>
+        <div class="table-container" style="max-height:420px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Município</th>
+                        <th>Chuva agora</th>
+                        <th>Vento</th>
+                        <th>Hoje</th>
+                        <th>3 dias</th>
+                        <th>5 dias</th>
+                        <th>Risco 72h</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-vizinhos">
+                    <!-- Preenchido via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===== 5. GRÁFICOS (RODAPÉ) ===== -->
+    <div class="card span-2">
+        <h2>📊 Gráficos — Formas Visuais Sugeridas</h2>
+        <div class="charts-grid">
+            <div class="chart-box">
+                <h4>1. Barras — Chuva 5 dias por município (mm)</h4>
+                <div class="chart-canvas-wrap"><canvas id="chart-bars"></canvas></div>
+            </div>
+            <div class="chart-box">
+                <h4>2. Linha — Variação de temperatura (48h)</h4>
+                <div class="chart-canvas-wrap"><canvas id="chart-temp"></canvas></div>
+            </div>
+            <div class="chart-box">
+                <h4>3. Dispersão — Abalos sísmicos globais (últimos 7 dias)</h4>
+                <div class="chart-canvas-wrap"><canvas id="chart-quakes"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+// ============ CONFIGURAÇÃO DE ACESSO ============
+// ALTERE A SENHA ABAIXO CONFORME DESEJAR
+const SENHA_ADMIN = "campos2026";
+
+function tentarLogin() {
+    const pwd = document.getElementById('pwd').value;
+    if (pwd === SENHA_ADMIN) {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('admin-content').style.display = 'block';
+        iniciarPainel();
+    } else {
+        document.getElementById('login-error').innerText = "Senha incorreta.";
+    }
+}
+
+// ============ DADOS GEOGRÁFICOS ============
+const CAMPOS = { name: "Campos do Jordão", lat: -22.7380, lng: -45.5910, ibge: 3509700 };
+
+const VIZINHOS = [
+    { name: "Santo Antônio do Pinhal", lat: -22.8270, lng: -45.6630, ibge: 3548203 },
+    { name: "São Bento do Sapucaí",    lat: -22.6880, lng: -45.7320, ibge: 3548807 },
+    { name: "Pindamonhangaba",         lat: -22.9230, lng: -45.4610, ibge: 3538006 },
+    { name: "Tremembé",                lat: -22.9570, lng: -45.5490, ibge: 3555000 },
+    { name: "Taubaté",                 lat: -23.0260, lng: -45.5550, ibge: 3554102 },
+    { name: "Guaratinguetá",           lat: -22.8160, lng: -45.1930, ibge: 3518404 },
+    { name: "Aparecida",               lat: -22.8470, lng: -45.2280, ibge: 3502507 },
+    { name: "Lorena",                  lat: -22.7300, lng: -45.1250, ibge: 3527207 },
+    { name: "Caçapava",                lat: -23.1000, lng: -45.7070, ibge: 3508504 },
+    { name: "Monteiro Lobato",         lat: -22.9540, lng: -45.8360, ibge: 3531704 }
+];
+
+const TODOS_MUNICIPIOS = [CAMPOS, ...VIZINHOS];
+
+// Limiares de risco (chuva 72h)
+const THRESH = { MOD: 50, ALTO: 80, MUITO: 150, EXT: 200 };
+function classificarRisco(rain72) {
+    if (rain72 >= THRESH.EXT) return 'ext';
+    if (rain72 >= THRESH.MUITO) return 'muito';
+    if (rain72 >= THRESH.ALTO) return 'alto';
+    if (rain72 >= THRESH.MOD) return 'mod';
+    return 'baixo';
+}
+function corRisco(r) {
+    return { ext: '#1a1a2e', muito: '#6c3483', alto: '#c0392b', mod: '#f39c12', baixo: '#27ae60' }[r];
+}
+function badgeRisco(r) {
+    const cls = { ext: 'b-ext', muito: 'b-muito', alto: 'b-alto', mod: 'b-mod', baixo: 'b-baixo' }[r];
+    const lbl = { ext: 'EXTREMO', muito: 'MUITO ALTO', alto: 'ALTO', mod: 'MODERADO', baixo: 'BAIXO' }[r];
+    return `<span class="badge ${cls}">${lbl}</span>`;
+}
+
+// ============ MAPA REGIONAL ============
+const mapRegional = L.map('map-regional').setView([-22.78, -45.55], 10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; OpenStreetMap'
+}).addTo(mapRegional);
+
+// Carrega os contornos de todos os municípios via IBGE
+TODOS_MUNICIPIOS.forEach(m => {
+    fetch(`https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${m.ibge}?formato=application/vnd.geo+json`)
+        .then(r => r.json())
+        .then(g => {
+            const isCampos = m.ibge === CAMPOS.ibge;
+            L.geoJSON(g, {
+                style: {
+                    color: isCampos ? '#1b4d3e' : '#64748b',
+                    weight: isCampos ? 3 : 1.5,
+                    fillColor: isCampos ? '#27ae60' : '#94a3b8',
+                    fillOpacity: isCampos ? 0.15 : 0.05
+                }
+            }).addTo(mapRegional).bindPopup(`<b>${m.name}</b>`);
+        }).catch(() => {});
+});
+
+// Marcadores serão adicionados após o fetch meteorológico
+let marcadoresRegionais = {};
+
+// ============ GRÁFICOS ============
+let chartBars = null, chartTemp = null, chartQuakes = null;
+
+function initCharts() {
+    if (chartBars) chartBars.destroy();
+    if (chartTemp) chartTemp.destroy();
+    if (chartQuakes) chartQuakes.destroy();
+
+    // 1. Barras: chuva 5 dias por município
+    chartBars = new Chart(document.getElementById('chart-bars'), {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Chuva 5 dias (mm)',
+                data: [],
+                backgroundColor: [],
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, title: { display: true, text: 'mm' } } }
+        }
+    });
+
+    // 2. Linha: variação de temperatura 48h
+    chartTemp = new Chart(document.getElementById('chart-temp'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Temperatura (°C)',
+                data: [],
+                borderColor: '#e11d48',
+                backgroundColor: 'rgba(225,29,72,0.1)',
+                tension: 0.3,
+                fill: true,
+                pointRadius: 2
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { title: { display: true, text: '°C' } } }
+        }
+    });
+
+    // 3. Dispersão: abalos sísmicos
+    chartQuakes = new Chart(document.getElementById('chart-quakes'), {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Magnitude',
+                data: [],
+                backgroundColor: '#dc2626',
+                borderColor: '#991b1b',
+                pointRadius: (ctx) => Math.max(3, (ctx.raw?.y || 3) * 2),
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => `${ctx.raw.label}`
+                    }
+                }
+            },
+            scales: {
+                x: { title: { display: true, text: 'Horas atrás' }, reverse: true, beginAtZero: true },
+                y: { title: { display: true, text: 'Magnitude' }, beginAtZero: true }
+            }
+        }
+    });
+}
+
+// ============ FUNÇÃO PRINCIPAL ============
+async function carregarTudo() {
+    const btn = document.getElementById('btn-update-main');
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Carregando...';
+
+    try {
+        // ---------- 1. Meteorologia de todos os municípios (Open-Meteo multi-coord) ----------
+        const lats = TODOS_MUNICIPIOS.map(m => m.lat).join(',');
+        const lons = TODOS_MUNICIPIOS.map(m => m.lng).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation,temperature_2m,wind_speed_10m,uv_index&current=temperature_2m,wind_speed_10m,precipitation&past_days=5&forecast_days=1&timezone=auto`;
+
+        const meteoRes = await fetch(url);
+        const meteoData = await meteoRes.json();
+        const meteoList = Array.isArray(meteoData) ? meteoData : [meteoData];
+
+        // ---------- 2. Abalos sísmicos globais (USGS) ----------
+        let quakes = [];
+        try {
+            const usgsRes = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson');
+            const usgsData = await usgsRes.json();
+            quakes = usgsData.features || [];
+        } catch (e) { console.warn("USGS indisponível:", e); }
+
+        // ---------- 3. Processar cada município ----------
+        const resultados = [];
+        let maxRain5d = 0, maxOrigem = '—';
+
+        meteoList.forEach((res, idx) => {
+            const mun = TODOS_MUNICIPIOS[idx];
+            if (!mun || !res.hourly) return;
+
+            const h = res.hourly;
+            // Chuva acumulada por dia
+            const dailyRain = {};
+            h.time.forEach((t, i) => {
+                const d = t.split('T')[0];
+                if (!dailyRain[d]) dailyRain[d] = 0;
+                dailyRain[d] += (h.precipitation[i] || 0);
+            });
+            const dates = Object.keys(dailyRain).sort();
+            const last5 = dates.slice(-5).map(d => dailyRain[d] || 0);
+
+            const rain5d = last5.reduce((a, b) => a + b, 0);
+            const rain72 = last5.slice(-3).reduce((a, b) => a + b, 0);
+            const rainHoje = last5[last5.length - 1] || 0;
+            const rainAgora = res.current?.precipitation ?? 0;
+
+            if (rain5d > maxRain5d) { maxRain5d = rain5d; maxOrigem = mun.name; }
+
+            const risk72 = classificarRisco(rain72);
+
+            resultados.push({
+                mun, rain5d, rain72, rainHoje, rainAgora, risk72,
+                temp: res.current?.temperature_2m,
+                wind: res.current?.wind_speed_10m,
+                hourly: h
+            });
+
+            // Marcador no mapa regional
+            if (marcadoresRegionais[mun.name]) {
+                mapRegional.removeLayer(marcadoresRegionais[mun.name]);
+            }
+            marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
+                radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
+                fillColor: corRisco(risk72),
+                color: '#fff', weight: 2, fillOpacity: 0.9
+            }).addTo(mapRegional).bindPopup(
+                `<b>${mun.name}</b><br>` +
+                `Chuva 5d: ${rain5d.toFixed(1)} mm<br>` +
+                `Chuva 72h: ${rain72.toFixed(1)} mm<br>` +
+                `Chuva hoje: ${rainHoje.toFixed(1)} mm<br>` +
+                `Risco 72h: ${risk72.toUpperCase()}`
+            );
+        });
+
+        // ---------- 4. Atualizar Medidor ----------
+        const pct = Math.min(100, (maxRain5d / 400) * 100);
+        document.getElementById('gauge-water').style.height = pct + '%';
+        document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1) + ' mm';
+        document.getElementById('gauge-origin').innerText = 'Maior acumulado: ' + maxOrigem;
+
+        // ---------- 5. Tabela Administrativa (dados 2000 + atual + abalos) ----------
+        let adminRows = '';
+        // Linha histórica 2000
+        adminRows += `
+            <tr class="row-2000">
+                <td>31/12/1999 – 04/01/2000</td>
+                <td>453,2 mm (5 dias)</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>Incidente histórico — Bairro do Britador</td>
+            </tr>
+        `;
+
+        // Abalos sísmicos mais recentes (até 8)
+        const topQuakes = quakes.slice(0, 8);
+        topQuakes.forEach(q => {
+            const props = q.properties;
+            const coords = q.geometry.coordinates;
+            const dt = new Date(props.time).toLocaleString('pt-BR');
+            adminRows += `
+                <tr style="background:#fef2f2;">
+                    <td>${dt}</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>🌍 M${props.mag?.toFixed(1)} — ${props.place} (prof. ${coords[2]}km)</td>
+                </tr>
+            `;
+        });
+
+        // Dados atuais das últimas 48h para Campos do Jordão (de 12 em 12h)
+        const camposRes = meteoList[0];
+        if (camposRes && camposRes.hourly) {
+            const h = camposRes.hourly;
+            for (let i = h.time.length - 1; i >= Math.max(0, h.time.length - 48); i -= 12) {
+                const dt = new Date(h.time[i]);
+                const dateStr = dt.toLocaleDateString('pt-BR');
+                const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                const isToday = dt.toDateString() === new Date().toDateString();
+                const cls = isToday ? 'row-current' : '';
+                adminRows += `
+                    <tr class="${cls}">
+                        <td>${dateStr} ${timeStr}</td>
+                        <td>${(h.precipitation[i] || 0).toFixed(1)} mm</td>
+                        <td>${(h.temperature_2m[i] || 0).toFixed(1)} °C</td>
+                        <td>${(h.wind_speed_10m[i] || 0).toFixed(1)} km/h</td>
+                        <td>${(h.uv_index?.[i] ?? '—')}</td>
+                        <td>—</td>
+                    </tr>
+                `;
+            }
+        }
+
+        document.getElementById('tabela-admin').innerHTML = adminRows;
+
+        // ---------- 6. Tabela Municípios Vizinhos ----------
+        let vizRows = '';
+        resultados.forEach(r => {
+            const destaque = r.mun.ibge === CAMPOS.ibge ? 'style="font-weight:bold; background:#f0fdf4;"' : '';
+            vizRows += `
+                <tr ${
