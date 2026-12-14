@@ -13,13 +13,14 @@
         header { text-align:center; background:linear-gradient(135deg,#0f172a,var(--primary)); color:#fff; padding:18px; border-radius:12px; margin-bottom:18px; }
         header h1 { margin:0 0 4px 0; font-size:1.45em; }
         header p { margin:0; font-size:0.86em; opacity:0.9; }
+
         .admin-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto auto; gap:18px; max-width:1300px; margin:0 auto; }
         .card { background:var(--card-bg); border-radius:12px; padding:18px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
         .card h2 { font-size:1em; color:var(--primary); margin:0 0 12px 0; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
         .span-2 { grid-column:span 2; }
         .subtitle-sm { font-size:0.76em; color:#64748b; margin:-6px 0 10px 0; line-height:1.4; }
 
-        /* ===== MEDIDOR EM SVG (idêntico ao usuário) ===== */
+        /* ===== MEDIDOR EM SVG ===== */
         .gauge-container { display:flex; flex-direction:column; align-items:center; justify-content:space-between; flex:1; }
         .gauge-stage { position:relative; width:100%; max-width:300px; margin:0 auto; }
         .gauge-svg { width:100%; height:auto; display:block; overflow:visible; }
@@ -34,6 +35,7 @@
         }
         .gauge-memory-tag small { display:block; font-weight:600; font-size:0.88em; opacity:0.85; }
         @keyframes pulseMem { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.05);} }
+
         .gauge-readout { text-align:center; margin-top:6px; }
         .gauge-readout .big { font-size:1.7em; font-weight:800; color:#0284c7; line-height:1; }
         .gauge-readout .sub { font-size:0.76em; color:#64748b; margin-top:4px; }
@@ -113,7 +115,7 @@
 
 <div class="admin-grid">
 
-    <!-- 1. MEDIDOR (mesmo SVG aprovado) -->
+    <!-- 1. MEDIDOR -->
     <div class="card">
         <h2>Medidor Ilustrativo</h2>
         <p class="subtitle-sm">Pior cenário regional (5 dias) — prisma 3D com água interna.</p>
@@ -199,7 +201,6 @@
             📊 Fontes: <strong>Open-Meteo</strong> (chuva/temperatura/vento/UV horários) · <strong>INPE/CPTEC</strong> (previsão oficial abaixo) · <strong>USGS</strong> (abalos sísmicos globais)
         </div>
 
-        <!-- Previsão INPE compacta -->
         <div id="inpe-admin-panel" style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.78em;">
             <strong style="color:#166534;">📡 INPE/CPTEC (Campos do Jordão):</strong>
             <span id="inpe-admin-content" style="color:#475569;">carregando...</span>
@@ -262,22 +263,34 @@
         </div>
     </div>
 
-    <!-- 5. GRÁFICOS -->
+    <!-- 5. GRÁFICOS + MAPA SÍSMICO -->
     <div class="card span-2">
-        <h2>📊 Gráficos — Análise Visual</h2>
+        <h2>📊 Gráficos & Mapa Sísmico Global</h2>
         <div class="charts-grid">
+
             <div class="chart-box">
                 <h4>1. Barras — Chuva 5 dias por município (mm)</h4>
                 <div class="chart-canvas-wrap"><canvas id="chart-bars"></canvas></div>
             </div>
+
             <div class="chart-box">
                 <h4>2. Linha — Variação de temperatura (48h) em Campos</h4>
                 <div class="chart-canvas-wrap"><canvas id="chart-temp"></canvas></div>
             </div>
-            <div class="chart-box">
-                <h4>3. Dispersão — Abalos sísmicos globais (últimos 7 dias)</h4>
-                <div class="chart-canvas-wrap"><canvas id="chart-quakes"></canvas></div>
+
+            <div class="chart-box" style="grid-column: span 2; height: 420px;">
+                <h4>3. Mapa — Abalos sísmicos globais (últimos 7 dias, M2.5+)</h4>
+                <div id="map-quakes" style="width:100%; height:calc(100% - 26px); border-radius:8px; border:1px solid #d1d5db; z-index:1;"></div>
             </div>
+
+        </div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.74em; color:#555; margin-top:8px;">
+            <span><b style="color:#27ae60;">●</b> M 2.5–3.9</span>
+            <span><b style="color:#f39c12;">●</b> M 4.0–4.9</span>
+            <span><b style="color:#c0392b;">●</b> M 5.0–5.9</span>
+            <span><b style="color:#6c3483;">●</b> M 6.0–6.9</span>
+            <span><b style="color:#1a1a2e;">●</b> M 7.0+</span>
+            <span style="color:#64748b;">Fonte: USGS (feed 2.5_week)</span>
         </div>
     </div>
 
@@ -397,7 +410,8 @@ async function carregarINPEAdmin() {
 
 // ============ MAPA E GRÁFICOS ============
 let mapRegional, marcadoresRegionais = {};
-let chartBars, chartTemp, chartQuakes;
+let mapQuakes, quakeMarkersLayer;
+let chartBars, chartTemp;
 let painelIniciado = false;
 
 function iniciarPainel() {
@@ -432,7 +446,6 @@ function iniciarPainel() {
 function initCharts() {
     if (chartBars) chartBars.destroy();
     if (chartTemp) chartTemp.destroy();
-    if (chartQuakes) chartQuakes.destroy();
 
     chartBars = new Chart(document.getElementById('chart-bars'), {
         type: 'bar',
@@ -454,21 +467,35 @@ function initCharts() {
         }
     });
 
-    chartQuakes = new Chart(document.getElementById('chart-quakes'), {
-        type: 'scatter',
-        data: { datasets: [{ label: 'Magnitude', data: [], backgroundColor: '#dc2626', borderColor: '#991b1b' }] },
-        options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: { callbacks: { label: (ctx) => ctx.raw.label } }
-            },
-            scales: {
-                x: { title: { display: true, text: 'Horas atrás' }, reverse: true, beginAtZero: true },
-                y: { title: { display: true, text: 'Magnitude' }, beginAtZero: true }
-            }
+    // Mapa sísmico global
+    mapQuakes = L.map('map-quakes', {
+        worldCopyJump: true,
+        minZoom: 2,
+        maxZoom: 10
+    }).setView([10, 0], 2);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; OpenStreetMap · Dados: USGS'
+    }).addTo(mapQuakes);
+
+    const WorldReset = L.Control.extend({
+        options: { position: 'topleft' },
+        onAdd: function() {
+            const btn = L.DomUtil.create('button');
+            btn.innerHTML = '🌍';
+            btn.title = 'Voltar à visão mundial';
+            btn.style.cssText = 'background:#fff;border:2px solid rgba(0,0,0,0.2);border-radius:4px;width:30px;height:30px;cursor:pointer;font-size:16px;';
+            L.DomEvent.on(btn, 'click', function(e) {
+                L.DomEvent.stopPropagation(e);
+                mapQuakes.setView([10, 0], 2);
+            });
+            return btn;
         }
     });
+    mapQuakes.addControl(new WorldReset());
+
+    quakeMarkersLayer = L.layerGroup().addTo(mapQuakes);
 }
 
 // ============ CARREGAMENTO PRINCIPAL ============
@@ -645,19 +672,51 @@ async function carregarTudo() {
             chartTemp.update();
         }
 
-        // Gráfico terremotos
-        const now = Date.now();
-        const quakePoints = quakes.slice(0, 100).map(q => {
-            const hoursAgo = (now - q.properties.time) / 3600000;
-            return {
-                x: +hoursAgo.toFixed(1),
-                y: +(q.properties.mag || 0).toFixed(1),
-                label: `M${q.properties.mag?.toFixed(1)} — ${q.properties.place}`
-            };
-        }).filter(p => p.x >= 0 && p.x <= 168);
-        chartQuakes.data.datasets[0].data = quakePoints;
-        chartQuakes.data.datasets[0].pointRadius = quakePoints.map(p => Math.max(3, p.y * 1.8));
-        chartQuakes.update();
+        // Mapa sísmico: plota cada terremoto real da USGS
+        if (quakeMarkersLayer) quakeMarkersLayer.clearLayers();
+
+        function corMag(mag) {
+            if (mag >= 7.0) return '#1a1a2e';
+            if (mag >= 6.0) return '#6c3483';
+            if (mag >= 5.0) return '#c0392b';
+            if (mag >= 4.0) return '#f39c12';
+            return '#27ae60';
+        }
+
+        quakes.forEach(q => {
+            const p = q.properties;
+            const c = q.geometry.coordinates;
+            if (c[0] == null || c[1] == null) return;
+            const mag = p.mag || 0;
+            const cor = corMag(mag);
+            const raio = Math.max(4, mag * 2.2);
+            const dt = new Date(p.time).toLocaleString('pt-BR');
+            const tsunami = p.tsunami === 1 ? '⚠️ Alerta de tsunami ativo<br>' : '';
+
+            if (mag >= 6.0) {
+                L.circleMarker([c[1], c[0]], {
+                    radius: raio + 6,
+                    color: cor,
+                    weight: 2,
+                    fillOpacity: 0,
+                    opacity: 0.6
+                }).addTo(quakeMarkersLayer);
+            }
+
+            L.circleMarker([c[1], c[0]], {
+                radius: raio,
+                fillColor: cor,
+                color: '#fff',
+                weight: 1.5,
+                fillOpacity: 0.85
+            }).addTo(quakeMarkersLayer).bindPopup(
+                `<b>M ${mag.toFixed(1)} — ${p.place}</b><br>` +
+                `🕒 ${dt}<br>` +
+                `📏 Profundidade: ${c[2]} km<br>` +
+                `${tsunami}` +
+                `<a href="${p.url}" target="_blank" rel="noopener">Ver detalhes na USGS ↗</a>`
+            );
+        });
 
     } catch (err) {
         console.error("Erro no painel admin:", err);
