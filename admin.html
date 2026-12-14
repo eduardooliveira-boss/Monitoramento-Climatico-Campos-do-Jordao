@@ -7,101 +7,87 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
-        :root {
-            --bg: #eef5f9; --card-bg: #ffffff; --text: #2c3e50;
-            --primary: #1b4d3e; --accent: #0284c7; --border: #d1d5db;
-            --danger: #c0392b; --warn: #f39c12; --ok: #27ae60; --purple: #6c3483; --dark: #1a1a2e;
+        :root { --bg:#eef5f9; --card-bg:#fff; --text:#2c3e50; --primary:#1b4d3e; --accent:#0284c7; --border:#d1d5db; --danger:#c0392b; --warn:#f39c12; --ok:#27ae60; --purple:#6c3483; --dark:#1a1a2e; }
+        * { box-sizing:border-box; }
+        body { font-family:'Segoe UI',Tahoma,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:16px; }
+        header { text-align:center; background:linear-gradient(135deg,#0f172a,var(--primary)); color:#fff; padding:18px; border-radius:12px; margin-bottom:18px; }
+        header h1 { margin:0 0 4px 0; font-size:1.45em; }
+        header p { margin:0; font-size:0.86em; opacity:0.9; }
+        .admin-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto auto; gap:18px; max-width:1300px; margin:0 auto; }
+        .card { background:var(--card-bg); border-radius:12px; padding:18px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
+        .card h2 { font-size:1em; color:var(--primary); margin:0 0 12px 0; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
+        .span-2 { grid-column:span 2; }
+        .subtitle-sm { font-size:0.76em; color:#64748b; margin:-6px 0 10px 0; line-height:1.4; }
+
+        /* ===== MEDIDOR EM SVG (idêntico ao usuário) ===== */
+        .gauge-container { display:flex; flex-direction:column; align-items:center; justify-content:space-between; flex:1; }
+        .gauge-stage { position:relative; width:100%; max-width:300px; margin:0 auto; }
+        .gauge-svg { width:100%; height:auto; display:block; overflow:visible; }
+        .gauge-memory-tag {
+            position:absolute; top:0; left:50%; transform:translateX(-50%);
+            background:linear-gradient(135deg,#f59e0b,#d97706);
+            color:#1c1917; font-weight:800; font-size:0.72em;
+            padding:5px 10px; border-radius:8px;
+            box-shadow:0 4px 12px rgba(245,158,11,0.45);
+            animation:pulseMem 3s ease-in-out infinite; line-height:1.3;
+            text-align:center; z-index:5; white-space:nowrap;
         }
-        * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
-        header { text-align: center; background: linear-gradient(135deg, #0f172a, var(--primary)); color: white; padding: 18px; border-radius: 12px; margin-bottom: 18px; }
-        header h1 { margin: 0 0 4px 0; font-size: 1.45em; }
-        header p { margin: 0; font-size: 0.86em; opacity: 0.9; }
+        .gauge-memory-tag small { display:block; font-weight:600; font-size:0.88em; opacity:0.85; }
+        @keyframes pulseMem { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.05);} }
+        .gauge-readout { text-align:center; margin-top:6px; }
+        .gauge-readout .big { font-size:1.7em; font-weight:800; color:#0284c7; line-height:1; }
+        .gauge-readout .sub { font-size:0.76em; color:#64748b; margin-top:4px; }
+        .gauge-readout .eqv { font-size:0.78em; color:#b45309; font-weight:700; margin-top:4px; }
 
-        .admin-grid { display: grid; grid-template-columns: 1fr 2fr; grid-template-rows: auto auto auto; gap: 18px; max-width: 1300px; margin: 0 auto; }
-        .card { background: var(--card-bg); border-radius: 12px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border); display: flex; flex-direction: column; }
-        .card h2 { font-size: 1em; color: var(--primary); margin: 0 0 12px 0; border-bottom: 2px solid var(--bg); padding-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .span-2 { grid-column: span 2; }
-        .subtitle-sm { font-size: 0.76em; color: #64748b; margin: -6px 0 10px 0; line-height: 1.4; }
+        /* Tabelas */
+        .table-container { overflow:auto; max-height:400px; border:1px solid var(--border); border-radius:8px; }
+        table { width:100%; border-collapse:collapse; font-size:0.8em; }
+        th { background:#e2e8f0; color:var(--text); position:sticky; top:0; padding:9px 8px; text-align:left; z-index:10; font-weight:700; line-height:1.2; }
+        th small { display:block; font-weight:500; font-size:0.82em; color:#64748b; margin-top:2px; }
+        td { padding:8px; border-bottom:1px solid var(--border); vertical-align:middle; }
+        .row-2000 { background-color:#fef3c7; font-weight:bold; border-bottom:2px solid #f59e0b; }
+        .row-current { background-color:#f0fdf4; }
+        .row-quake { background-color:#fef2f2; }
+        .col-acum { color:#0369a1; font-weight:600; }
+        .col-inst { color:#475569; }
 
-        /* ===== MEDIDOR 3D (cubo real) ===== */
-        .gauge-container { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 1; }
-        .gauge-stage { position: relative; width: 220px; height: 330px; display: flex; align-items: center; justify-content: center; perspective: 900px; margin: 10px 0 6px 0; }
-        .gauge-memory { position: absolute; top: 0; left: 0; right: 0; text-align: center; z-index: 5; }
-        .gauge-memory .flag { display: inline-block; background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1917; font-weight: 800; font-size: 0.72em; padding: 5px 10px; border-radius: 8px; box-shadow: 0 4px 12px rgba(245,158,11,0.45); animation: pulseMem 3s ease-in-out infinite; line-height: 1.3; }
-        .gauge-memory .flag small { display: block; font-weight: 600; font-size: 0.88em; opacity: 0.85; }
-        @keyframes pulseMem { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .badge { padding:2px 7px; border-radius:10px; font-size:0.7em; font-weight:bold; text-transform:uppercase; white-space:nowrap; }
+        .b-baixo { background:#d4efdf; color:#1e8449; }
+        .b-mod { background:#f9e79f; color:#7d6608; }
+        .b-alto { background:#f5b7b1; color:#78281f; }
+        .b-muito { background:#e8daef; color:#4a235a; }
+        .b-ext { background:#d5d8dc; color:#17202a; }
 
-        .cube-wrapper { position: relative; width: 130px; height: 260px; margin-top: 50px; transform-style: preserve-3d; transform: rotateX(-6deg) rotateY(-18deg); }
-        .cube-face { position: absolute; border: 2px solid #334155; overflow: hidden; }
-        .face-front { width: 100%; height: 100%; left: 0; top: 0; background: linear-gradient(180deg, rgba(248,250,252,0.6), rgba(226,232,240,0.8)); z-index: 3; box-shadow: inset 0 0 18px rgba(0,0,0,0.12); }
-        .face-right { width: 26px; height: 100%; left: 100%; top: 0; background: linear-gradient(90deg, #cbd5e1, #94a3b8); transform-origin: left center; transform: rotateY(90deg); border-left: none; }
-        .face-top { width: 100%; height: 26px; left: 0; top: -26px; background: linear-gradient(180deg, #e2e8f0, #cbd5e1); transform-origin: bottom center; transform: rotateX(90deg); border-bottom: none; }
+        .btn { background:var(--primary); color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.88em; transition:background 0.2s; display:inline-flex; justify-content:center; align-items:center; gap:6px; }
+        .btn:hover { background:#143d31; }
+        .btn:disabled { background:#64748b; cursor:wait; }
 
-        .water { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 45%, #0369a1 100%); transition: height 1.2s cubic-bezier(0.4,0,0.2,1); box-shadow: inset 0 0 18px rgba(56,189,248,0.55); }
-        .water::before { content: ""; position: absolute; top: -4px; left: 0; right: 0; height: 8px; background: radial-gradient(circle at 8px 4px, #7dd3fc 3px, transparent 4px) repeat-x; background-size: 16px 8px; opacity: 0.9; animation: wave 2.5s linear infinite; }
-        @keyframes wave { 0% { background-position: 0 0; } 100% { background-position: 16px 0; } }
-        .water-side { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: linear-gradient(180deg, #0284c7, #075985); transition: height 1.2s cubic-bezier(0.4,0,0.2,1); }
+        #map-regional { width:100%; height:420px; border-radius:8px; border:2px solid var(--border); z-index:1; }
+        .map-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:0.74em; color:#555; }
+        .map-legend span::before { content:"● "; font-size:1em; }
+        .lg-baixo::before { color:var(--ok); }
+        .lg-mod::before { color:var(--warn); }
+        .lg-alto::before { color:var(--danger); }
+        .lg-muito::before { color:var(--purple); }
+        .lg-ext::before { color:var(--dark); }
 
-        .mark-line { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(251,191,36,0.85); z-index: 4; }
-        .mark-label { position: absolute; left: calc(100% + 22px); top: 50%; transform: translateY(-50%); font-size: 0.7em; font-weight: 800; color: #b45309; white-space: nowrap; background: #fef3c7; border: 1px solid #f59e0b; padding: 2px 6px; border-radius: 4px; z-index: 6; }
-        .mark-guide { position: absolute; left: 100%; width: 20px; height: 0; border-top: 1px dashed #f59e0b; top: 50%; z-index: 5; }
+        .charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+        .chart-box { background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px; height:280px; position:relative; }
+        .chart-box h4 { margin:0 0 8px 0; font-size:0.82em; color:var(--primary); text-transform:uppercase; }
+        .chart-canvas-wrap { position:relative; height:calc(100% - 26px); width:100%; }
 
-        .gauge-readout { text-align: center; margin-top: 8px; }
-        .gauge-readout .big { font-size: 1.8em; font-weight: 800; color: #0284c7; line-height: 1; }
-        .gauge-readout .sub { font-size: 0.75em; color: #64748b; margin-top: 4px; }
-        .gauge-readout .eqv { font-size: 0.78em; color: #b45309; font-weight: 700; margin-top: 4px; }
-
-        /* ===== TABELAS ===== */
-        .table-container { overflow: auto; max-height: 400px; border: 1px solid var(--border); border-radius: 8px; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.8em; }
-        th { background: #e2e8f0; color: var(--text); position: sticky; top: 0; padding: 9px 8px; text-align: left; z-index: 10; font-weight: 700; line-height: 1.2; }
-        th small { display: block; font-weight: 500; font-size: 0.82em; color: #64748b; margin-top: 2px; }
-        td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-        .row-2000 { background-color: #fef3c7; font-weight: bold; border-bottom: 2px solid #f59e0b; }
-        .row-current { background-color: #f0fdf4; }
-        .row-quake { background-color: #fef2f2; }
-        .col-acum { color: #0369a1; font-weight: 600; }
-        .col-inst { color: #475569; }
-
-        .badge { padding: 2px 7px; border-radius: 10px; font-size: 0.7em; font-weight: bold; text-transform: uppercase; white-space: nowrap; }
-        .b-baixo { background: #d4efdf; color: #1e8449; }
-        .b-mod { background: #f9e79f; color: #7d6608; }
-        .b-alto { background: #f5b7b1; color: #78281f; }
-        .b-muito { background: #e8daef; color: #4a235a; }
-        .b-ext { background: #d5d8dc; color: #17202a; }
-
-        .btn { background: var(--primary); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.88em; transition: background 0.2s; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
-        .btn:hover { background: #143d31; }
-        .btn:disabled { background: #64748b; cursor: wait; }
-
-        #map-regional { width: 100%; height: 420px; border-radius: 8px; border: 2px solid var(--border); z-index: 1; }
-        .map-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 0.74em; color: #555; }
-        .map-legend span::before { content: "● "; font-size: 1em; }
-        .lg-baixo::before { color: var(--ok); }
-        .lg-mod::before { color: var(--warn); }
-        .lg-alto::before { color: var(--danger); }
-        .lg-muito::before { color: var(--purple); }
-        .lg-ext::before { color: var(--dark); }
-
-        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-        .chart-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; height: 280px; position: relative; }
-        .chart-box h4 { margin: 0 0 8px 0; font-size: 0.82em; color: var(--primary); text-transform: uppercase; }
-        .chart-canvas-wrap { position: relative; height: calc(100% - 26px); width: 100%; }
+        .source-note { font-size:0.72em; color:#64748b; margin-bottom:8px; line-height:1.3; }
 
         /* Login */
-        #login-screen { position: fixed; inset: 0; background: #0f172a; display: flex; align-items: center; justify-content: center; z-index: 9999; }
-        .login-box { background: #1e293b; padding: 28px; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); color: #f8fafc; width: 320px; text-align: center; border: 1px solid #334155; }
-        .login-box h3 { margin: 0 0 8px 0; color: #38bdf8; }
-        .login-box p { font-size: 0.8em; color: #94a3b8; margin: 0 0 16px 0; }
-        .login-box input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; margin-bottom: 12px; font-size: 0.9em; outline: none; }
-        .login-box input:focus { border-color: #38bdf8; }
-        .login-error { color: #f87171; font-size: 0.78em; min-height: 18px; margin-bottom: 8px; }
+        #login-screen { position:fixed; inset:0; background:#0f172a; display:flex; align-items:center; justify-content:center; z-index:9999; }
+        .login-box { background:#1e293b; padding:28px; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,0.6); color:#f8fafc; width:320px; text-align:center; border:1px solid #334155; }
+        .login-box h3 { margin:0 0 8px 0; color:#38bdf8; }
+        .login-box p { font-size:0.8em; color:#94a3b8; margin:0 0 16px 0; }
+        .login-box input { width:100%; padding:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; margin-bottom:12px; font-size:0.9em; outline:none; }
+        .login-box input:focus { border-color:#38bdf8; }
+        .login-error { color:#f87171; font-size:0.78em; min-height:18px; margin-bottom:8px; }
 
-        @media (max-width: 900px) {
-            .admin-grid { grid-template-columns: 1fr; }
-            .span-2 { grid-column: span 1; }
-        }
+        @media (max-width:900px) { .admin-grid { grid-template-columns:1fr; } .span-2 { grid-column:span 1; } }
     </style>
 </head>
 <body>
@@ -122,38 +108,85 @@
 
 <header>
     <h1>🛠️ Painel Administrativo — Defesa & Análise Climática</h1>
-    <p>Campos do Jordão e Municípios Vizinhos | Abalos Sísmicos Globais | Dados em Tempo Quase Real</p>
+    <p>Campos do Jordão e Municípios Vizinhos | Abalos Sísmicos Globais | Fontes: Open-Meteo, INPE/CPTEC, USGS, IBGE</p>
 </header>
 
 <div class="admin-grid">
 
-    <!-- 1. MEDIDOR -->
+    <!-- 1. MEDIDOR (mesmo SVG aprovado) -->
     <div class="card">
         <h2>Medidor Ilustrativo</h2>
-        <p class="subtitle-sm">Pior cenário regional (5 dias) — cubo 3D com escala até 400 mm.</p>
+        <p class="subtitle-sm">Pior cenário regional (5 dias) — prisma 3D com água interna.</p>
         <div class="gauge-container">
             <div class="gauge-stage">
-                <div class="gauge-memory">
-                    <div class="flag">🕰️ Virada 2000<small>453,2 mm · 4,53 caixas</small></div>
+                <div class="gauge-memory-tag">
+                    🕰️ Virada 2000
+                    <small>453,2 mm · 4,53 caixas</small>
                 </div>
-                <div class="cube-wrapper">
-                    <div class="cube-face face-top"></div>
-                    <div class="cube-face face-right">
-                        <div class="water-side" id="water-side" style="height:0%;"></div>
-                    </div>
-                    <div class="cube-face face-front">
-                        <div class="water" id="gauge-water" style="height:0%;"></div>
-                        <div class="mark-line" style="bottom:25%;"><div class="mark-guide"></div><div class="mark-label">100 mm</div></div>
-                        <div class="mark-line" style="bottom:50%;"><div class="mark-guide"></div><div class="mark-label">200 mm</div></div>
-                        <div class="mark-line" style="bottom:75%;"><div class="mark-guide"></div><div class="mark-label">300 mm</div></div>
-                        <div class="mark-line" style="bottom:100%;"><div class="mark-guide"></div><div class="mark-label">400 mm</div></div>
-                    </div>
-                </div>
+                <svg class="gauge-svg" viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="waterFront" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#7dd3fc"/><stop offset="40%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/>
+                        </linearGradient>
+                        <linearGradient id="waterSide" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#075985"/>
+                        </linearGradient>
+                        <linearGradient id="waterSurface" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#7dd3fc"/>
+                        </linearGradient>
+                        <linearGradient id="glassReflect" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="rgba(255,255,255,0.35)"/><stop offset="30%" stop-color="rgba(255,255,255,0.05)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                        </linearGradient>
+                        <clipPath id="clipFrontA"><polygon points="40,80 190,80 190,340 40,340"/></clipPath>
+                        <clipPath id="clipSideA"><polygon points="190,80 260,40 260,300 190,340"/></clipPath>
+                    </defs>
+
+                    <g clip-path="url(#clipFrontA)">
+                        <rect id="water-front-A" x="40" y="340" width="150" height="0" fill="url(#waterFront)" opacity="0.9"/>
+                    </g>
+                    <g clip-path="url(#clipSideA)">
+                        <polygon id="water-side-A" points="190,340 260,300 260,300 190,340" fill="url(#waterSide)" opacity="0.92"/>
+                    </g>
+                    <polygon id="water-surface-A" points="40,340 190,340 260,300 110,300" fill="url(#waterSurface)" opacity="0"/>
+
+                    <polygon points="40,80 190,80 190,340 40,340" fill="url(#glassReflect)" stroke="none"/>
+                    <polygon points="190,80 260,40 260,300 190,340" fill="rgba(15,23,42,0.12)" stroke="none"/>
+
+                    <g stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4">
+                        <line x1="40" y1="275" x2="190" y2="275"/>
+                        <line x1="40" y1="210" x2="190" y2="210"/>
+                        <line x1="40" y1="145" x2="190" y2="145"/>
+                        <line x1="40" y1="80"  x2="190" y2="80"/>
+                    </g>
+                    <g font-family="Segoe UI, Tahoma, sans-serif" font-size="11" font-weight="800" fill="#b45309">
+                        <rect x="196" y="267" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="279" text-anchor="middle">100 mm</text>
+                        <rect x="196" y="202" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="214" text-anchor="middle">200 mm</text>
+                        <rect x="196" y="137" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="149" text-anchor="middle">300 mm</text>
+                        <rect x="196" y="72" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="84" text-anchor="middle">400 mm</text>
+                    </g>
+
+                    <g stroke="#4d7c5f" stroke-width="2" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="0.8">
+                        <line x1="110" y1="40" x2="110" y2="300"/>
+                        <line x1="110" y1="300" x2="260" y2="300"/>
+                        <line x1="40" y1="340" x2="110" y2="300"/>
+                    </g>
+
+                    <g stroke="#14532d" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
+                        <polyline points="40,80 190,80 190,340 40,340 40,80"/>
+                        <polyline points="190,80 260,40 260,300 190,340"/>
+                        <polyline points="40,80 110,40 260,40 190,80"/>
+                    </g>
+                </svg>
             </div>
+
             <div class="gauge-readout">
-                <div class="big" id="gauge-value">0 mm</div>
+                <div class="big" id="gauge-value">— mm</div>
                 <div class="sub" id="gauge-origin">—</div>
-                <div class="eqv" id="gauge-equiv">= 0,00 caixas d'água</div>
+                <div class="eqv" id="gauge-equiv">= — caixas d'água</div>
             </div>
             <button class="btn" style="width:100%; margin-top:12px;" onclick="carregarTudo()" id="btn-update-main">🔄 Atualizar Tudo</button>
         </div>
@@ -162,6 +195,16 @@
     <!-- 2. TABELA ADMIN -->
     <div class="card">
         <h2>Tabela de Dados</h2>
+        <div class="source-note">
+            📊 Fontes: <strong>Open-Meteo</strong> (chuva/temperatura/vento/UV horários) · <strong>INPE/CPTEC</strong> (previsão oficial abaixo) · <strong>USGS</strong> (abalos sísmicos globais)
+        </div>
+
+        <!-- Previsão INPE compacta -->
+        <div id="inpe-admin-panel" style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.78em;">
+            <strong style="color:#166534;">📡 INPE/CPTEC (Campos do Jordão):</strong>
+            <span id="inpe-admin-content" style="color:#475569;">carregando...</span>
+        </div>
+
         <p class="subtitle-sm">Linha de 2000 (incidente) + abalos sísmicos globais + dados horários de Campos do Jordão (instante, 24h, 72h, 5 dias, UV).</p>
         <div class="table-container">
             <table>
@@ -200,7 +243,7 @@
     <!-- 4. TABELA VIZINHOS -->
     <div class="card">
         <h2>Municípios Vizinhos</h2>
-        <p class="subtitle-sm">Chuva no instante, vento, acumulados (hoje / 3 dias / 5 dias) e risco 72h.</p>
+        <p class="subtitle-sm">Chuva no instante, vento, acumulados (hoje / 3 dias / 5 dias) e risco 72h. Fonte: Open-Meteo multi-coordenadas.</p>
         <div class="table-container" style="max-height:420px;">
             <table>
                 <thead>
@@ -221,7 +264,7 @@
 
     <!-- 5. GRÁFICOS -->
     <div class="card span-2">
-        <h2>📊 Gráficos — Formas Visuais Sugeridas</h2>
+        <h2>📊 Gráficos — Análise Visual</h2>
         <div class="charts-grid">
             <div class="chart-box">
                 <h4>1. Barras — Chuva 5 dias por município (mm)</h4>
@@ -257,7 +300,7 @@ function tentarLogin() {
     }
 }
 
-// ============ DADOS GEOGRÁFICOS ============
+// ============ GEOGRAFIA ============
 const CAMPOS = { name: "Campos do Jordão", lat: -22.7380, lng: -45.5910, ibge: 3509700 };
 const VIZINHOS = [
     { name: "Santo Antônio do Pinhal", lat: -22.8270, lng: -45.6630, ibge: 3548203 },
@@ -293,6 +336,65 @@ function badgeRisco(r) {
     return `<span class="badge ${cls}">${lbl}</span>`;
 }
 
+// ============ MEDIDOR SVG ============
+function atualizarAguaSVG_Admin(rainMm) {
+    const frac = Math.max(0, Math.min(1, rainMm / 400));
+    const h = 260 * frac;
+    const yF = 340 - h;
+    const yB = 300 - h;
+
+    const wf = document.getElementById('water-front-A');
+    wf.setAttribute('y', yF);
+    wf.setAttribute('height', h);
+
+    const ws = document.getElementById('water-side-A');
+    ws.setAttribute('points', `190,${yF} 260,${yB} 260,300 190,340`);
+
+    const surf = document.getElementById('water-surface-A');
+    if (h > 0.5) {
+        surf.setAttribute('points', `40,${yF} 190,${yF} 260,${yB} 110,${yB}`);
+        surf.setAttribute('opacity', '0.95');
+    } else {
+        surf.setAttribute('opacity', '0');
+    }
+}
+
+// ============ INPE (previsão compacta) ============
+async function carregarINPEAdmin() {
+    const el = document.getElementById('inpe-admin-content');
+    try {
+        const listaRes = await fetch('https://servicos.cptec.inpe.br/XML/listaCidades?city=campos%20do%20jordao');
+        const listaXml = await listaRes.text();
+        const parser = new DOMParser();
+        const listaDoc = parser.parseFromString(listaXml, 'text/xml');
+        let idCampos = null;
+        listaDoc.querySelectorAll('cidade').forEach(c => {
+            const nome = c.querySelector('nome')?.textContent || '';
+            const uf = c.querySelector('uf')?.textContent || '';
+            if (nome.toLowerCase().includes('campos do jordão') && uf === 'SP') {
+                idCampos = c.querySelector('id')?.textContent;
+            }
+        });
+        if (!idCampos) { el.innerText = 'localidade não encontrada.'; return; }
+
+        const prevRes = await fetch(`https://servicos.cptec.inpe.br/XML/cidade/${idCampos}/previsao.xml`);
+        const prevXml = await prevRes.text();
+        const prevDoc = parser.parseFromString(prevXml, 'text/xml');
+        const mapaTempo = { 'n':'Nublado', 'pn':'Parc. Nublado', 'np':'Nublado c/ Pancadas', 'pp':'Poss. Pancadas', 't':'Tempestade', 'cl':'Céu Claro', 'pcm':'Poss. Chuva Manhã', 'ppn':'Poss. Panc. Noite' };
+        const parts = [];
+        prevDoc.querySelectorAll('previsao').forEach(p => {
+            const dia = p.querySelector('dia')?.textContent?.slice(5) || '';
+            const t = p.querySelector('tempo')?.textContent || '';
+            const max = p.querySelector('maxima')?.textContent || '';
+            const min = p.querySelector('minima')?.textContent || '';
+            parts.push(`${dia}: ${min}°/${max}° ${mapaTempo[t] || t}`);
+        });
+        el.innerText = parts.join(' · ');
+    } catch (e) {
+        el.innerText = 'indisponível no momento.';
+    }
+}
+
 // ============ MAPA E GRÁFICOS ============
 let mapRegional, marcadoresRegionais = {};
 let chartBars, chartTemp, chartQuakes;
@@ -302,13 +404,11 @@ function iniciarPainel() {
     if (painelIniciado) return;
     painelIniciado = true;
 
-    // Mapa
     mapRegional = L.map('map-regional').setView([-22.78, -45.55], 10);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18, attribution: '&copy; OpenStreetMap'
     }).addTo(mapRegional);
 
-    // Contornos IBGE
     TODOS_MUNICIPIOS.forEach(m => {
         fetch(`https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${m.ibge}?formato=application/vnd.geo+json`)
             .then(r => r.json())
@@ -377,8 +477,9 @@ async function carregarTudo() {
     btn.disabled = true;
     btn.innerHTML = '⏳ Carregando...';
 
+    carregarINPEAdmin();
+
     try {
-        // 1. Open-Meteo multi-coordenadas (todos os municípios)
         const lats = TODOS_MUNICIPIOS.map(m => m.lat).join(',');
         const lons = TODOS_MUNICIPIOS.map(m => m.lng).join(',');
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation,temperature_2m,wind_speed_10m,uv_index&current=temperature_2m,wind_speed_10m,precipitation&past_days=5&forecast_days=1&timezone=auto`;
@@ -387,7 +488,6 @@ async function carregarTudo() {
         const meteoData = await meteoRes.json();
         const meteoList = Array.isArray(meteoData) ? meteoData : [meteoData];
 
-        // 2. USGS terremotos (últimos 7 dias, M2.5+)
         let quakes = [];
         try {
             const usgsRes = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson');
@@ -395,7 +495,6 @@ async function carregarTudo() {
             quakes = usgsData.features || [];
         } catch (e) { console.warn("USGS indisponível:", e); }
 
-        // 3. Processar municípios
         const resultados = [];
         let maxRain5d = 0, maxOrigem = '—';
 
@@ -404,7 +503,6 @@ async function carregarTudo() {
             if (!mun || !res.hourly) return;
             const h = res.hourly;
 
-            // Soma janelas
             const soma = (endIdx, horas) => {
                 let s = 0;
                 const start = Math.max(0, endIdx - horas + 1);
@@ -413,7 +511,6 @@ async function carregarTudo() {
             };
             const lastIdx = h.time.length - 1;
 
-            // Acumulado de hoje (apenas horas do dia atual)
             const todayStr = new Date().toISOString().split('T')[0];
             let rainHoje = 0;
             h.time.forEach((t, i) => {
@@ -434,7 +531,6 @@ async function carregarTudo() {
                 hourly: h
             });
 
-            // Marcador
             if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
             marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
                 radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
@@ -445,18 +541,15 @@ async function carregarTudo() {
             );
         });
 
-        // 4. Medidor (pior cenário regional)
-        const pct = Math.min(100, (maxRain5d / 400) * 100);
-        document.getElementById('gauge-water').style.height = pct + '%';
-        document.getElementById('water-side').style.height = pct + '%';
+        // Medidor
+        atualizarAguaSVG_Admin(maxRain5d);
         document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1).replace('.', ',') + ' mm';
         document.getElementById('gauge-origin').innerText = 'Maior acumulado: ' + maxOrigem;
         const caixas = maxRain5d / MM_PER_CAIXA;
         document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
 
-        // 5. Tabela admin
+        // Tabela admin
         let adminRows = '';
-        // Linha 2000
         adminRows += `
             <tr class="row-2000">
                 <td>31/12/1999 – 04/01/2000<br><small>5 dias</small></td>
@@ -471,7 +564,6 @@ async function carregarTudo() {
             </tr>
         `;
 
-        // Abalos sísmicos (até 6)
         quakes.slice(0, 6).forEach(q => {
             const p = q.properties, c = q.geometry.coordinates;
             const dt = new Date(p.time).toLocaleString('pt-BR');
@@ -484,7 +576,6 @@ async function carregarTudo() {
             `;
         });
 
-        // Dados horários de Campos (últimas 48h, de 12h em 12h)
         const camposRes = meteoList[0];
         if (camposRes && camposRes.hourly) {
             const h = camposRes.hourly;
@@ -515,7 +606,7 @@ async function carregarTudo() {
         }
         document.getElementById('tabela-admin').innerHTML = adminRows;
 
-        // 6. Tabela vizinhos
+        // Tabela vizinhos
         let vizRows = '';
         resultados.forEach(r => {
             const isCampos = r.mun.ibge === CAMPOS.ibge;
@@ -533,13 +624,13 @@ async function carregarTudo() {
         });
         document.getElementById('tabela-vizinhos').innerHTML = vizRows;
 
-        // 7. Gráfico de barras (chuva 5 dias)
+        // Gráfico barras
         chartBars.data.labels = resultados.map(r => r.mun.name);
         chartBars.data.datasets[0].data = resultados.map(r => +r.rain5d.toFixed(1));
         chartBars.data.datasets[0].backgroundColor = resultados.map(r => corRisco(r.risk72));
         chartBars.update();
 
-        // 8. Gráfico de linha (temperatura 48h)
+        // Gráfico temperatura
         if (camposRes && camposRes.hourly) {
             const h = camposRes.hourly;
             const startIdx = Math.max(0, h.time.length - 48);
@@ -554,7 +645,7 @@ async function carregarTudo() {
             chartTemp.update();
         }
 
-        // 9. Gráfico de dispersão (terremotos)
+        // Gráfico terremotos
         const now = Date.now();
         const quakePoints = quakes.slice(0, 100).map(q => {
             const hoursAgo = (now - q.properties.time) / 3600000;
@@ -577,7 +668,6 @@ async function carregarTudo() {
     }
 }
 
-// Garante que o Enter funcione e o botão esteja acessível
 document.getElementById('pwd').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') tentarLogin();
 });

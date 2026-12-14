@@ -6,476 +6,396 @@
     <title>Monitoramento Campos do Jordão - Visão Usuário</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <style>
-        :root {
-            --bg: #f0f4f8; --card-bg: #ffffff; --text: #2c3e50;
-            --primary: #1b4d3e; --accent: #0284c7; --border: #d1d5db;
-        }
-        * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-        .header { text-align: center; background: linear-gradient(135deg, var(--primary), #2c6b56); color: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
-        .header h1 { margin: 0 0 5px 0; font-size: 1.5em; }
-        .header p { margin: 0; font-size: 0.9em; opacity: 0.9; }
+        :root { --bg:#f0f4f8; --card-bg:#fff; --text:#2c3e50; --primary:#1b4d3e; --accent:#0284c7; --border:#d1d5db; }
+        * { box-sizing:border-box; }
+        body { font-family:'Segoe UI',Tahoma,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:20px; }
+        .header { text-align:center; background:linear-gradient(135deg,var(--primary),#2c6b56); color:#fff; padding:20px; border-radius:12px; margin-bottom:20px; }
+        .header h1 { margin:0 0 5px 0; font-size:1.5em; }
+        .header p { margin:0; font-size:0.9em; opacity:0.9; }
+        .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto; gap:20px; max-width:1250px; margin:0 auto; }
+        .card { background:var(--card-bg); border-radius:12px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
+        .card h2 { font-size:1.05em; color:var(--primary); margin-top:0; margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
+        .subtitle-sm { font-size:0.76em; color:#64748b; margin:-6px 0 10px 0; line-height:1.4; }
 
-        .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; grid-template-rows: auto auto; gap: 20px; max-width: 1250px; margin: 0 auto; }
-        .card { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border); display: flex; flex-direction: column; }
-        .card h2 { font-size: 1.05em; color: var(--primary); margin-top: 0; margin-bottom: 12px; border-bottom: 2px solid var(--bg); padding-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        /* ===== MEDIDOR EM SVG ===== */
+        .gauge-container { display:flex; flex-direction:column; align-items:center; justify-content:space-between; flex:1; }
+        .gauge-stage { position:relative; width:100%; max-width:340px; margin:0 auto; }
+        .gauge-svg { width:100%; height:auto; display:block; overflow:visible; }
+        .gauge-memory-tag {
+            position:absolute; top:0; left:50%; transform:translateX(-50%);
+            background:linear-gradient(135deg,#f59e0b,#d97706);
+            color:#1c1917; font-weight:800; font-size:0.72em;
+            padding:5px 10px; border-radius:8px;
+            box-shadow:0 4px 12px rgba(245,158,11,0.45);
+            animation:pulseMem 3s ease-in-out infinite; line-height:1.3;
+            text-align:center; z-index:5; white-space:nowrap;
+        }
+        .gauge-memory-tag small { display:block; font-weight:600; font-size:0.88em; opacity:0.85; }
+        @keyframes pulseMem { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.05);} }
 
-        /* ===== MEDIDOR CUBO 3D ===== */
-        .gauge-container { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 1; }
+        .gauge-readout { text-align:center; margin-top:6px; }
+        .gauge-readout .big { font-size:1.9em; font-weight:800; color:#0284c7; line-height:1; }
+        .gauge-readout .sub { font-size:0.78em; color:#64748b; margin-top:4px; }
+        .gauge-readout .eqv { font-size:0.8em; color:#b45309; font-weight:700; margin-top:4px; }
 
-        .gauge-stage {
-            position: relative;
-            width: 220px;
-            height: 360px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            perspective: 900px;
-            margin: 10px 0 6px 0;
-        }
+        /* Painel INPE */
+        .inpe-panel { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:0.82em; }
+        .inpe-panel .title { font-weight:700; color:#166534; margin-bottom:6px; }
+        .inpe-panel .row { display:flex; justify-content:space-between; border-bottom:1px solid #e2e8f0; padding:3px 0; }
+        .inpe-panel .row:last-child { border-bottom:none; }
+        .inpe-panel .source-note { font-size:0.85em; color:#64748b; margin-top:8px; border-top:1px dashed #86efac; padding-top:6px; line-height:1.4; }
 
-        /* Marco de memória 2000 acima do cubo */
-        .gauge-memory {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            text-align: center;
-            z-index: 5;
-        }
-        .gauge-memory .flag {
-            display: inline-block;
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: #1c1917;
-            font-weight: 800;
-            font-size: 0.72em;
-            padding: 5px 10px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(245,158,11,0.45);
-            animation: pulseMem 3s ease-in-out infinite;
-            line-height: 1.3;
-        }
-        .gauge-memory .flag small { display:block; font-weight:600; font-size:0.88em; opacity:0.85; }
-        @keyframes pulseMem {
-            0%,100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-        }
+        /* Tabela */
+        .table-container { overflow:auto; max-height:380px; border:1px solid var(--border); border-radius:8px; }
+        table { width:100%; border-collapse:collapse; font-size:0.82em; }
+        th { background:#e2e8f0; color:var(--text); position:sticky; top:0; padding:9px 8px; text-align:left; z-index:10; font-weight:700; font-size:0.9em; line-height:1.2; }
+        th small { display:block; font-weight:500; font-size:0.82em; color:#64748b; margin-top:2px; }
+        td { padding:8px; border-bottom:1px solid var(--border); }
+        .row-2000 { background-color:#fef3c7; font-weight:bold; border-bottom:2px solid #f59e0b; }
+        .row-total { background-color:#e0f2fe; font-weight:800; color:#075985; border-top:2px solid #0284c7; }
+        .row-current { background-color:#f0fdf4; }
+        .col-acum { color:#0369a1; font-weight:600; }
+        .col-inst { color:#475569; }
+        .source-line { font-size:0.72em; color:#64748b; margin-bottom:6px; line-height:1.3; }
 
-        /* Cubo 3D */
-        .cube-wrapper {
-            position: relative;
-            width: 130px;
-            height: 280px;
-            margin-top: 50px;
-            transform-style: preserve-3d;
-            transform: rotateX(-6deg) rotateY(-18deg);
-        }
-        .cube-face {
-            position: absolute;
-            border: 2px solid #334155;
-            overflow: hidden;
-        }
-        /* Face frontal */
-        .face-front {
-            width: 100%;
-            height: 100%;
-            left: 0; top: 0;
-            background: linear-gradient(180deg, rgba(248,250,252,0.6), rgba(226,232,240,0.8));
-            z-index: 3;
-            box-shadow: inset 0 0 18px rgba(0,0,0,0.12);
-        }
-        /* Face lateral direita */
-        .face-right {
-            width: 26px;
-            height: 100%;
-            left: 100%; top: 0;
-            background: linear-gradient(90deg, #cbd5e1, #94a3b8);
-            transform-origin: left center;
-            transform: rotateY(90deg);
-            border-left: none;
-        }
-        /* Face superior (tampa) */
-        .face-top {
-            width: 100%;
-            height: 26px;
-            left: 0; top: -26px;
-            background: linear-gradient(180deg, #e2e8f0, #cbd5e1);
-            transform-origin: bottom center;
-            transform: rotateX(90deg);
-            border-bottom: none;
-        }
+        .btn { background:var(--primary); color:#fff; border:none; padding:12px 20px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.9em; width:100%; margin-top:15px; transition:background 0.2s; display:flex; justify-content:center; align-items:center; gap:8px; }
+        .btn:hover { background:#143d31; }
+        .btn.loading { background:#64748b; cursor:wait; }
 
-        /* Água dentro da face frontal */
-        .water {
-            position: absolute;
-            bottom: 0; left: 0; right: 0;
-            height: 0%;
-            background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 45%, #0369a1 100%);
-            transition: height 1.2s cubic-bezier(0.4,0,0.2,1);
-            box-shadow: inset 0 0 18px rgba(56,189,248,0.55);
-        }
-        .water::before {
-            content: "";
-            position: absolute;
-            top: -4px; left: 0; right: 0;
-            height: 8px;
-            background: radial-gradient(circle at 8px 4px, #7dd3fc 3px, transparent 4px) repeat-x;
-            background-size: 16px 8px;
-            opacity: 0.9;
-            animation: wave 2.5s linear infinite;
-        }
-        @keyframes wave {
-            0% { background-position: 0 0; }
-            100% { background-position: 16px 0; }
-        }
-        /* Água também na face lateral (para dar volume) */
-        .water-side {
-            position: absolute;
-            bottom: 0; left: 0; right: 0;
-            height: 0%;
-            background: linear-gradient(180deg, #0284c7, #075985);
-            transition: height 1.2s cubic-bezier(0.4,0,0.2,1);
-        }
+        #map { width:100%; height:350px; border-radius:8px; border:2px solid var(--border); z-index:1; }
+        .history-text { font-size:0.9em; line-height:1.6; color:#475569; }
+        .history-text h3 { color:#b91c1c; margin-top:0; }
+        .links-box { display:flex; flex-wrap:wrap; gap:10px; margin-top:15px; }
+        .links-box a { text-decoration:none; background:#e0f2fe; color:#0369a1; padding:8px 12px; border-radius:6px; font-size:0.85em; font-weight:bold; }
+        .links-box a:hover { background:#bae6fd; }
 
-        /* Linhas de marcação dentro da face frontal */
-        .mark-line {
-            position: absolute;
-            left: 0; right: 0;
-            height: 0;
-            border-top: 2px dashed rgba(251,191,36,0.85);
-            z-index: 4;
-        }
-        /* Rótulos das marcações à direita do cubo */
-        .mark-label {
-            position: absolute;
-            left: calc(100% + 22px);
-            top: 50%;
-            transform: translateY(-50%);
-            font-size: 0.72em;
-            font-weight: 800;
-            color: #b45309;
-            white-space: nowrap;
-            background: #fef3c7;
-            border: 1px solid #f59e0b;
-            padding: 2px 6px;
-            border-radius: 4px;
-            z-index: 6;
-        }
-        /* Linha guia que liga o cubo ao rótulo */
-        .mark-guide {
-            position: absolute;
-            left: 100%;
-            width: 20px;
-            height: 0;
-            border-top: 1px dashed #f59e0b;
-            top: 50%;
-            z-index: 5;
-        }
-
-        /* Valor numérico abaixo do medidor */
-        .gauge-readout { text-align: center; margin-top: 10px; }
-        .gauge-readout .big { font-size: 1.9em; font-weight: 800; color: #0284c7; line-height: 1; }
-        .gauge-readout .sub { font-size: 0.78em; color: #64748b; margin-top: 4px; }
-        .gauge-readout .eqv { font-size: 0.8em; color: #b45309; font-weight: 700; margin-top: 4px; }
-
-        /* ===== TABELA ===== */
-        .table-container { overflow: auto; max-height: 420px; border: 1px solid var(--border); border-radius: 8px; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
-        th { background: #e2e8f0; color: var(--text); position: sticky; top: 0; padding: 9px 8px; text-align: left; z-index: 10; font-weight: 700; font-size: 0.9em; line-height: 1.2; }
-        th small { display: block; font-weight: 500; font-size: 0.82em; color: #64748b; margin-top: 2px; }
-        td { padding: 8px; border-bottom: 1px solid var(--border); }
-        .row-2000 { background-color: #fef3c7; font-weight: bold; border-bottom: 2px solid #f59e0b; }
-        .row-2000 td { font-size: 0.95em; }
-        .row-total { background-color: #e0f2fe; font-weight: 800; color: #075985; border-top: 2px solid #0284c7; }
-        .row-current { background-color: #f0fdf4; }
-        .col-acum { color: #0369a1; font-weight: 600; }
-        .col-inst { color: #475569; }
-
-        /* Botões */
-        .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.9em; width: 100%; margin-top: 15px; transition: background 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
-        .btn:hover { background: #143d31; }
-        .btn.loading { background: #64748b; cursor: wait; }
-
-        /* Mapa */
-        #map { width: 100%; height: 350px; border-radius: 8px; border: 2px solid var(--border); z-index: 1; }
-
-        /* Histórico */
-        .history-text { font-size: 0.9em; line-height: 1.6; color: #475569; }
-        .history-text h3 { color: #b91c1c; margin-top: 0; }
-        .history-text ul { padding-left: 20px; margin-bottom: 15px; }
-        .links-box { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
-        .links-box a { text-decoration: none; background: #e0f2fe; color: #0369a1; padding: 8px 12px; border-radius: 6px; font-size: 0.85em; font-weight: bold; transition: background 0.2s; }
-        .links-box a:hover { background: #bae6fd; }
-
-        .subtitle-sm { font-size: 0.76em; color: #64748b; margin: -6px 0 10px 0; line-height: 1.4; }
-
-        @media (max-width: 900px) {
-            .dashboard-grid { grid-template-columns: 1fr; }
-        }
+        @media (max-width:900px) { .dashboard-grid { grid-template-columns:1fr; } }
     </style>
 </head>
 <body>
 
-    <header class="header">
-        <h1>🌲 Campos do Jordão - Monitoramento Comunitário</h1>
-        <p>Prevenção e Memória: dados para a segurança da nossa cidade.</p>
-    </header>
+<header class="header">
+    <h1>🌲 Campos do Jordão - Monitoramento Comunitário</h1>
+    <p>Prevenção e Memória: dados reais para a segurança da nossa cidade.</p>
+</header>
 
-    <div class="dashboard-grid">
+<div class="dashboard-grid">
 
-        <!-- 1. MEDIDOR ILUSTRATIVO -->
-        <div class="card">
-            <h2>Medidor Ilustrativo</h2>
-            <p class="subtitle-sm">Cada caixa d'água cheia = 100 mm de chuva em 10 m² (1.000 L). Cubo 3D com escala até 400 mm.</p>
-            <div class="gauge-container">
-                <div class="gauge-stage">
-                    <!-- Marco de memória 2000 -->
-                    <div class="gauge-memory">
-                        <div class="flag">
-                            🕰️ Virada 2000
-                            <small>453,2 mm · 4,53 caixas</small>
-                        </div>
-                    </div>
-
-                    <!-- Cubo 3D -->
-                    <div class="cube-wrapper">
-                        <!-- Face superior -->
-                        <div class="cube-face face-top"></div>
-                        <!-- Face lateral direita -->
-                        <div class="cube-face face-right">
-                            <div class="water-side" id="water-side" style="height:0%;"></div>
-                        </div>
-                        <!-- Face frontal -->
-                        <div class="cube-face face-front">
-                            <div class="water" id="gauge-water" style="height:0%;"></div>
-                            <!-- Linhas de marcação -->
-                            <div class="mark-line" style="bottom:25%;">
-                                <div class="mark-guide"></div>
-                                <div class="mark-label">100 mm</div>
-                            </div>
-                            <div class="mark-line" style="bottom:50%;">
-                                <div class="mark-guide"></div>
-                                <div class="mark-label">200 mm</div>
-                            </div>
-                            <div class="mark-line" style="bottom:75%;">
-                                <div class="mark-guide"></div>
-                                <div class="mark-label">300 mm</div>
-                            </div>
-                            <div class="mark-line" style="bottom:100%;">
-                                <div class="mark-guide"></div>
-                                <div class="mark-label">400 mm</div>
-                            </div>
-                        </div>
-                    </div>
+    <!-- 1. MEDIDOR PRISMA 3D -->
+    <div class="card">
+        <h2>Medidor Ilustrativo</h2>
+        <p class="subtitle-sm">Prisma 3D com água em volume interno. Cada 100 mm = 1 caixa d'água (1.000 L em 10 m²).</p>
+        <div class="gauge-container">
+            <div class="gauge-stage">
+                <div class="gauge-memory-tag">
+                    🕰️ Virada 2000
+                    <small>453,2 mm · 4,53 caixas</small>
                 </div>
 
-                <div class="gauge-readout">
-                    <div class="big" id="gauge-value">0 mm</div>
-                    <div class="sub">Acumulado em 5 dias</div>
-                    <div class="eqv" id="gauge-equiv">= 0,00 caixas d'água</div>
-                </div>
+                <svg class="gauge-svg" viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="waterFront" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#7dd3fc"/>
+                            <stop offset="40%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#0369a1"/>
+                        </linearGradient>
+                        <linearGradient id="waterSide" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0ea5e9"/>
+                            <stop offset="100%" stop-color="#075985"/>
+                        </linearGradient>
+                        <linearGradient id="waterSurface" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#e0f2fe"/>
+                            <stop offset="100%" stop-color="#7dd3fc"/>
+                        </linearGradient>
+                        <linearGradient id="glassReflect" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="rgba(255,255,255,0.35)"/>
+                            <stop offset="30%" stop-color="rgba(255,255,255,0.05)"/>
+                            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                        </linearGradient>
+                        <clipPath id="clipFront"><polygon points="40,80 190,80 190,340 40,340"/></clipPath>
+                        <clipPath id="clipSide"><polygon points="190,80 260,40 260,300 190,340"/></clipPath>
+                    </defs>
 
-                <button class="btn" onclick="carregarDados()" id="btn-update-gauge">🔄 Atualizar</button>
+                    <!-- ÁGUA -->
+                    <g clip-path="url(#clipFront)">
+                        <rect id="water-front" x="40" y="340" width="150" height="0" fill="url(#waterFront)" opacity="0.9"/>
+                    </g>
+                    <g clip-path="url(#clipSide)">
+                        <polygon id="water-side" points="190,340 260,300 260,300 190,340" fill="url(#waterSide)" opacity="0.92"/>
+                    </g>
+                    <polygon id="water-surface" points="40,340 190,340 260,300 110,300" fill="url(#waterSurface)" opacity="0"/>
+
+                    <!-- VIDRO -->
+                    <polygon points="40,80 190,80 190,340 40,340" fill="url(#glassReflect)" stroke="none"/>
+                    <polygon points="190,80 260,40 260,300 190,340" fill="rgba(15,23,42,0.12)" stroke="none"/>
+
+                    <!-- MARCAÇÕES -->
+                    <g stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4">
+                        <line x1="40" y1="275" x2="190" y2="275"/>
+                        <line x1="40" y1="210" x2="190" y2="210"/>
+                        <line x1="40" y1="145" x2="190" y2="145"/>
+                        <line x1="40" y1="80"  x2="190" y2="80"/>
+                    </g>
+                    <g font-family="Segoe UI, Tahoma, sans-serif" font-size="11" font-weight="800" fill="#b45309">
+                        <rect x="196" y="267" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="279" text-anchor="middle">100 mm</text>
+                        <rect x="196" y="202" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="214" text-anchor="middle">200 mm</text>
+                        <rect x="196" y="137" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="149" text-anchor="middle">300 mm</text>
+                        <rect x="196" y="72" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                        <text x="219" y="84" text-anchor="middle">400 mm</text>
+                    </g>
+
+                    <!-- ARESTAS OCULTAS -->
+                    <g stroke="#4d7c5f" stroke-width="2" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="0.8">
+                        <line x1="110" y1="40" x2="110" y2="300"/>
+                        <line x1="110" y1="300" x2="260" y2="300"/>
+                        <line x1="40" y1="340" x2="110" y2="300"/>
+                    </g>
+
+                    <!-- ARESTAS VISÍVEIS -->
+                    <g stroke="#14532d" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
+                        <polyline points="40,80 190,80 190,340 40,340 40,80"/>
+                        <polyline points="190,80 260,40 260,300 190,340"/>
+                        <polyline points="40,80 110,40 260,40 190,80"/>
+                    </g>
+                </svg>
             </div>
-        </div>
 
-        <!-- 2. TABELA DE DADOS -->
-        <div class="card">
-            <h2>Tabela de Dados</h2>
-            <p class="subtitle-sm">
-                Cada linha mostra a <strong>chuva no instante</strong> (mm naquela hora) e os <strong>acumulados</strong> em 24h, 72h e 5 dias até aquele momento.
-                A linha do ano 2000 é o evento histórico de referência.
-            </p>
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Data / Hora<small>instante da medição</small></th>
-                            <th>Chuva no Instante<small>mm naquela hora</small></th>
-                            <th>Acumulado 24h<small>mm nas últimas 24h</small></th>
-                            <th>Acumulado 72h<small>mm nas últimas 72h</small></th>
-                            <th>Acumulado 5 dias<small>mm nos últimos 5 dias</small></th>
-                            <th>Temp<small>°C</small></th>
-                            <th>Vento<small>km/h</small></th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabela-dados">
-                        <!-- Preenchido via JS -->
-                    </tbody>
-                </table>
+            <div class="gauge-readout">
+                <div class="big" id="gauge-value">— mm</div>
+                <div class="sub">Acumulado em 5 dias (dado real)</div>
+                <div class="eqv" id="gauge-equiv">= — caixas d'água</div>
             </div>
-            <button class="btn" onclick="carregarDados()" id="btn-update-table">🔄 Atualizar Dados</button>
-        </div>
 
-        <!-- 3. MAPA DE CAMPOS -->
-        <div class="card">
-            <h2>Mapa de Campos</h2>
-            <div id="map"></div>
+            <button class="btn" onclick="carregarDados(); carregarINPE()" id="btn-update-gauge">🔄 Atualizar</button>
         </div>
-
-        <!-- 4. HISTÓRICO -->
-        <div class="card">
-            <h2>Memória: O Incidente de 2000</h2>
-            <div class="history-text">
-                <h3>⚠️ A Tragédia da Virada do Milênio</h3>
-                <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
-                <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em vítimas e milhares de desabrigados.</p>
-                <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Para saber mais, acesse as fontes oficiais:</em></p>
-                <div class="links-box">
-                    <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
-                    <a href="https://www.saopaulo.sp.gov.br/defesacivil/" target="_blank">Defesa Civil SP</a>
-                    <a href="https://www.cptec.inpe.br/" target="_blank">INPE/CPTEC</a>
-                    <a href="https://www.ibge.gov.br/" target="_blank">IBGE</a>
-                </div>
-            </div>
-        </div>
-
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <script>
-        // CONFIGURAÇÃO
-        const LAT_CAMPOS = -22.7380;
-        const LON_CAMPOS = -45.5910;
-        const MAX_GAUGE_MM = 400;
-        const MEMORIA_2000 = 453.2;
-        const MM_PER_CAIXA = 100; // 100 mm em 10 m² = 1.000 L = 1 caixa
+    <!-- 2. TABELA + INPE -->
+    <div class="card">
+        <h2>Tabela de Dados</h2>
 
-        // INICIALIZA MAPA
-        const map = L.map('map').setView([LAT_CAMPOS, LON_CAMPOS], 12);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 18, attribution: '&copy; OpenStreetMap'
-        }).addTo(map);
+        <!-- Painel INPE -->
+        <div class="inpe-panel">
+            <div class="title">📡 Previsão oficial INPE/CPTEC (Campos do Jordão)</div>
+            <div id="inpe-content" style="color:#475569;">Carregando dados do INPE...</div>
+            <div class="source-note">
+                Fonte dos dados horários (chuva/temperatura/vento): <strong>Open-Meteo</strong> — integra modelos do DWD (ICON), NOAA (GFS), ECMWF (IFS) e outros serviços meteorológicos nacionais.
+            </div>
+        </div>
 
-        // Contorno do IBGE
-        fetch('https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3509700?formato=application/vnd.geo+json')
-            .then(r => r.json())
-            .then(g => L.geoJSON(g, { style: { color: '#1b4d3e', weight: 2, fillOpacity: 0.05 } }).addTo(map))
-            .catch(() => {});
+        <div class="source-line">
+            📊 Fonte: <strong>Open-Meteo</strong> (modelos DWD ICON / NOAA GFS / ECMWF IFS) · Dados horários reais dos últimos 5 dias
+        </div>
 
-        let marcadorCampos = null;
-
-        async function carregarDados() {
-            const btn1 = document.getElementById('btn-update-gauge');
-            const btn2 = document.getElementById('btn-update-table');
-            btn1.innerHTML = '⏳ Carregando...'; btn2.innerHTML = '⏳ Carregando...';
-            btn1.disabled = true; btn2.disabled = true;
-
-            try {
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&hourly=precipitation,temperature_2m,wind_speed_10m&past_days=5&timezone=auto`;
-                const response = await fetch(url);
-                const data = await response.json();
-
-                const times = data.hourly.time;
-                const rains = data.hourly.precipitation;
-                const temps = data.hourly.temperature_2m;
-                const winds = data.hourly.wind_speed_10m;
-
-                // ===== Cálculo de acumulados por hora =====
-                // Para cada índice i, calculamos a chuva acumulada nas janelas de 24h, 72h e 5 dias
-                function somaJanela(endIdx, horas) {
-                    let s = 0;
-                    const start = Math.max(0, endIdx - horas + 1);
-                    for (let k = start; k <= endIdx; k++) s += (rains[k] || 0);
-                    return s;
-                }
-
-                let total5Days = rains.reduce((a, b) => a + (b || 0), 0);
-
-                // ===== Medidor =====
-                const pct = Math.min(100, (total5Days / MAX_GAUGE_MM) * 100);
-                document.getElementById('gauge-water').style.height = pct + '%';
-                document.getElementById('water-side').style.height = pct + '%';
-                document.getElementById('gauge-value').innerText = total5Days.toFixed(1).replace('.', ',') + ' mm';
-                const caixas = total5Days / MM_PER_CAIXA;
-                document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
-
-                // ===== Tabela =====
-                let tableHTML = '';
-
-                // Linha histórica 2000
-                tableHTML += `
-                    <tr class="row-2000">
-                        <td>31/12/1999 – 04/01/2000<br><small>5 dias de evento</small></td>
-                        <td class="col-inst">—</td>
-                        <td class="col-acum">—</td>
-                        <td class="col-acum">—</td>
-                        <td class="col-acum">${MEMORIA_2000.toFixed(1).replace('.', ',')} mm</td>
-                        <td>—</td>
-                        <td>—</td>
+        <p class="subtitle-sm">Cada linha mostra a <strong>chuva no instante</strong> (mm/h) e os <strong>acumulados reais</strong> em 24h, 72h e 5 dias até aquele momento. A linha de 2000 é o evento histórico.</p>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data / Hora<small>instante da medição</small></th>
+                        <th>Chuva no Instante<small>mm naquela hora</small></th>
+                        <th>Acumulado 24h<small>mm nas últimas 24h</small></th>
+                        <th>Acumulado 72h<small>mm nas últimas 72h</small></th>
+                        <th>Acumulado 5 dias<small>mm nos últimos 5 dias</small></th>
+                        <th>Temp<small>°C</small></th>
+                        <th>Vento<small>km/h</small></th>
                     </tr>
-                `;
+                </thead>
+                <tbody id="tabela-dados"></tbody>
+            </table>
+        </div>
+        <button class="btn" onclick="carregarDados()" id="btn-update-table">🔄 Atualizar Dados</button>
+    </div>
 
-                // Linhas das últimas 5 dias, de 12 em 12h, mais recente primeiro
-                // Pegamos apenas as últimas ~10 medições para não ficar gigante
-                const lastIdx = times.length - 1;
-                const step = 12; // 12 horas
-                const linhas = [];
-                for (let i = lastIdx; i >= 0; i -= step) {
-                    linhas.push(i);
-                }
+    <!-- 3. MAPA -->
+    <div class="card">
+        <h2>Mapa de Campos</h2>
+        <div id="map"></div>
+    </div>
 
-                linhas.forEach(i => {
-                    const dt = new Date(times[i]);
-                    const dateStr = dt.toLocaleDateString('pt-BR');
-                    const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                    const isToday = dt.toDateString() === new Date().toDateString();
-                    const cls = isToday ? 'row-current' : '';
+    <!-- 4. HISTÓRICO -->
+    <div class="card">
+        <h2>Memória: O Incidente de 2000</h2>
+        <div class="history-text">
+            <h3>⚠️ A Tragédia da Virada do Milênio</h3>
+            <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
+            <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em vítimas e milhares de desabrigados.</p>
+            <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Acesse as fontes oficiais:</em></p>
+            <div class="links-box">
+                <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
+                <a href="https://www.saopaulo.sp.gov.br/defesacivil/" target="_blank">Defesa Civil SP</a>
+                <a href="https://www.cptec.inpe.br/" target="_blank">INPE/CPTEC</a>
+                <a href="https://www.ibge.gov.br/" target="_blank">IBGE</a>
+            </div>
+        </div>
+    </div>
 
-                    const chuvaInstante = rains[i] || 0;
-                    const ac24 = somaJanela(i, 24);
-                    const ac72 = somaJanela(i, 72);
-                    const ac5d = somaJanela(i, 120);
+</div>
 
-                    tableHTML += `
-                        <tr class="${cls}">
-                            <td>${dateStr} ${timeStr}<br><small>medição horária</small></td>
-                            <td class="col-inst">${chuvaInstante.toFixed(1).replace('.', ',')} mm</td>
-                            <td class="col-acum">${ac24.toFixed(1).replace('.', ',')} mm</td>
-                            <td class="col-acum">${ac72.toFixed(1).replace('.', ',')} mm</td>
-                            <td class="col-acum">${ac5d.toFixed(1).replace('.', ',')} mm</td>
-                            <td>${(temps[i] || 0).toFixed(1).replace('.', ',')} °C</td>
-                            <td>${(winds[i] || 0).toFixed(1).replace('.', ',')} km/h</td>
-                        </tr>
-                    `;
-                });
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const LAT_CAMPOS = -22.7380, LON_CAMPOS = -45.5910;
+const MAX_GAUGE_MM = 400, MEMORIA_2000 = 453.2, MM_PER_CAIXA = 100;
 
-                // Linha de totais no final
-                const total24 = somaJanela(lastIdx, 24);
-                const total72 = somaJanela(lastIdx, 72);
-                const total5 = somaJanela(lastIdx, 120);
-                tableHTML += `
-                    <tr class="row-total">
-                        <td>📊 TOTAL ATUAL<br><small>última leitura</small></td>
-                        <td class="col-inst">${(rains[lastIdx] || 0).toFixed(1).replace('.', ',')} mm</td>
-                        <td class="col-acum">${total24.toFixed(1).replace('.', ',')} mm</td>
-                        <td class="col-acum">${total72.toFixed(1).replace('.', ',')} mm</td>
-                        <td class="col-acum">${total5.toFixed(1).replace('.', ',')} mm</td>
-                        <td>${(temps[lastIdx] || 0).toFixed(1).replace('.', ',')} °C</td>
-                        <td>${(winds[lastIdx] || 0).toFixed(1).replace('.', ',')} km/h</td>
-                    </tr>
-                `;
+const map = L.map('map').setView([LAT_CAMPOS, LON_CAMPOS], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, attribution:'&copy; OpenStreetMap' }).addTo(map);
 
-                document.getElementById('tabela-dados').innerHTML = tableHTML;
+fetch('https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3509700?formato=application/vnd.geo+json')
+    .then(r => r.json()).then(g => L.geoJSON(g,{style:{color:'#1b4d3e',weight:2,fillOpacity:0.05}}).addTo(map)).catch(()=>{});
 
-                // ===== Marcador no mapa =====
-                if (marcadorCampos) map.removeLayer(marcadorCampos);
-                marcadorCampos = L.circleMarker([LAT_CAMPOS, LON_CAMPOS], {
-                    radius: 11,
-                    fillColor: total5 >= 200 ? '#1a1a2e' : total5 >= 150 ? '#6c3483' : total5 >= 80 ? '#c0392b' : total5 >= 50 ? '#f39c12' : '#27ae60',
-                    color: '#fff', weight: 2, fillOpacity: 0.9
-                }).addTo(map).bindPopup(`<b>Campos do Jordão</b><br>5 dias: ${total5.toFixed(1)} mm<br>72h: ${total72.toFixed(1)} mm<br>24h: ${total24.toFixed(1)} mm`);
+let marcadorCampos = null;
 
-            } catch (error) {
-                console.error("Erro ao carregar dados:", error);
-                alert("Erro ao carregar os dados meteorológicos. Verifique a conexão.");
-            } finally {
-                btn1.innerHTML = '🔄 Atualizar'; btn2.innerHTML = '🔄 Atualizar Dados';
-                btn1.disabled = false; btn2.disabled = false;
+// Atualiza a água no prisma SVG
+function atualizarAguaSVG(rainMm) {
+    const frac = Math.max(0, Math.min(1, rainMm / MAX_GAUGE_MM));
+    const h = 260 * frac;
+    const yF = 340 - h;
+    const yB = 300 - h;
+
+    const wf = document.getElementById('water-front');
+    wf.setAttribute('y', yF);
+    wf.setAttribute('height', h);
+
+    const ws = document.getElementById('water-side');
+    ws.setAttribute('points', `190,${yF} 260,${yB} 260,300 190,340`);
+
+    const surf = document.getElementById('water-surface');
+    if (h > 0.5) {
+        surf.setAttribute('points', `40,${yF} 190,${yF} 260,${yB} 110,${yB}`);
+        surf.setAttribute('opacity', '0.95');
+    } else {
+        surf.setAttribute('opacity', '0');
+    }
+}
+
+// Busca a previsão oficial do INPE/CPTEC
+async function carregarINPE() {
+    const el = document.getElementById('inpe-content');
+    try {
+        const listaRes = await fetch('https://servicos.cptec.inpe.br/XML/listaCidades?city=campos%20do%20jordao');
+        const listaXml = await listaRes.text();
+        const parser = new DOMParser();
+        const listaDoc = parser.parseFromString(listaXml, 'text/xml');
+        const cidades = listaDoc.querySelectorAll('cidade');
+        let idCampos = null;
+        cidades.forEach(c => {
+            const nome = c.querySelector('nome')?.textContent || '';
+            const uf = c.querySelector('uf')?.textContent || '';
+            if (nome.toLowerCase().includes('campos do jordão') && uf === 'SP') {
+                idCampos = c.querySelector('id')?.textContent;
             }
-        }
+        });
+        if (!idCampos) { el.innerText = 'Localidade não encontrada no CPTEC.'; return; }
 
-        window.onload = carregarDados;
-    </script>
+        const prevRes = await fetch(`https://servicos.cptec.inpe.br/XML/cidade/${idCampos}/previsao.xml`);
+        const prevXml = await prevRes.text();
+        const prevDoc = parser.parseFromString(prevXml, 'text/xml');
+        const atualizacao = prevDoc.querySelector('atualizacao')?.textContent || '—';
+        const previsoes = prevDoc.querySelectorAll('previsao');
+
+        let html = `<div style="font-size:0.78em; color:#64748b; margin-bottom:4px;">Atualizado em: ${atualizacao}</div>`;
+        const mapaTempo = { 'n':'Nublado', 'pn':'Parc. Nublado', 'np':'Nublado c/ Pancadas', 'pp':'Poss. Pancadas', 't':'Tempestade', 'cl':'Céu Claro', 'pcm':'Poss. Chuva Manhã', 'ppn':'Poss. Panc. Noite' };
+        previsoes.forEach(p => {
+            const dia = p.querySelector('dia')?.textContent || '';
+            const tempo = p.querySelector('tempo')?.textContent || '';
+            const max = p.querySelector('maxima')?.textContent || '';
+            const min = p.querySelector('minima')?.textContent || '';
+            const iuv = p.querySelector('iuv')?.textContent || '';
+            const tempoDesc = mapaTempo[tempo] || tempo;
+            html += `<div class="row">
+                <span>${dia}</span>
+                <span>${tempoDesc}</span>
+                <span>${min}° / ${max}°</span>
+                <span>IUV ${iuv}</span>
+            </div>`;
+        });
+        el.innerHTML = html;
+    } catch (e) {
+        el.innerText = 'Não foi possível carregar a previsão do INPE.';
+    }
+}
+
+async function carregarDados() {
+    const btn1 = document.getElementById('btn-update-gauge');
+    const btn2 = document.getElementById('btn-update-table');
+    btn1.innerHTML = '⏳ Carregando...'; btn2.innerHTML = '⏳ Carregando...';
+    btn1.disabled = true; btn2.disabled = true;
+
+    try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&hourly=precipitation,temperature_2m,wind_speed_10m&past_days=5&timezone=auto`;
+        const data = await (await fetch(url)).json();
+        const { time: times, precipitation: rains, temperature_2m: temps, wind_speed_10m: winds } = data.hourly;
+
+        const somaJanela = (endIdx, horas) => {
+            let s = 0; const start = Math.max(0, endIdx - horas + 1);
+            for (let k = start; k <= endIdx; k++) s += (rains[k] || 0);
+            return s;
+        };
+
+        const lastIdx = times.length - 1;
+        const total5Days = somaJanela(lastIdx, 120);
+
+        atualizarAguaSVG(total5Days);
+        document.getElementById('gauge-value').innerText = total5Days.toFixed(1).replace('.', ',') + ' mm';
+        const caixas = total5Days / MM_PER_CAIXA;
+        document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
+
+        let tableHTML = `
+            <tr class="row-2000">
+                <td>31/12/1999 – 04/01/2000<br><small>5 dias de evento</small></td>
+                <td class="col-inst">—</td><td class="col-acum">—</td><td class="col-acum">—</td>
+                <td class="col-acum">${MEMORIA_2000.toFixed(1).replace('.', ',')} mm</td>
+                <td>—</td><td>—</td>
+            </tr>`;
+
+        const linhas = [];
+        for (let i = lastIdx; i >= 0; i -= 12) linhas.push(i);
+
+        linhas.forEach(i => {
+            const dt = new Date(times[i]);
+            const cls = dt.toDateString() === new Date().toDateString() ? 'row-current' : '';
+            tableHTML += `
+                <tr class="${cls}">
+                    <td>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}<br><small>medição horária</small></td>
+                    <td class="col-inst">${(rains[i]||0).toFixed(1).replace('.', ',')} mm</td>
+                    <td class="col-acum">${somaJanela(i,24).toFixed(1).replace('.', ',')} mm</td>
+                    <td class="col-acum">${somaJanela(i,72).toFixed(1).replace('.', ',')} mm</td>
+                    <td class="col-acum">${somaJanela(i,120).toFixed(1).replace('.', ',')} mm</td>
+                    <td>${(temps[i]||0).toFixed(1).replace('.', ',')} °C</td>
+                    <td>${(winds[i]||0).toFixed(1).replace('.', ',')} km/h</td>
+                </tr>`;
+        });
+
+        tableHTML += `
+            <tr class="row-total">
+                <td>📊 TOTAL ATUAL<br><small>última leitura</small></td>
+                <td class="col-inst">${(rains[lastIdx]||0).toFixed(1).replace('.', ',')} mm</td>
+                <td class="col-acum">${somaJanela(lastIdx,24).toFixed(1).replace('.', ',')} mm</td>
+                <td class="col-acum">${somaJanela(lastIdx,72).toFixed(1).replace('.', ',')} mm</td>
+                <td class="col-acum">${somaJanela(lastIdx,120).toFixed(1).replace('.', ',')} mm</td>
+                <td>${(temps[lastIdx]||0).toFixed(1).replace('.', ',')} °C</td>
+                <td>${(winds[lastIdx]||0).toFixed(1).replace('.', ',')} km/h</td>
+            </tr>`;
+
+        document.getElementById('tabela-dados').innerHTML = tableHTML;
+
+        if (marcadorCampos) map.removeLayer(marcadorCampos);
+        const total72 = somaJanela(lastIdx, 72);
+        const cor = total5Days >= 200 ? '#1a1a2e' : total5Days >= 150 ? '#6c3483' : total5Days >= 80 ? '#c0392b' : total5Days >= 50 ? '#f39c12' : '#27ae60';
+        marcadorCampos = L.circleMarker([LAT_CAMPOS, LON_CAMPOS], { radius:11, fillColor:cor, color:'#fff', weight:2, fillOpacity:0.9 })
+            .addTo(map).bindPopup(`<b>Campos do Jordão</b><br>5d: ${total5Days.toFixed(1)} mm<br>72h: ${total72.toFixed(1)} mm`);
+    } catch (e) {
+        console.error(e); alert("Erro ao carregar dados. Verifique a conexão.");
+    } finally {
+        btn1.innerHTML = '🔄 Atualizar'; btn2.innerHTML = '🔄 Atualizar Dados';
+        btn1.disabled = false; btn2.disabled = false;
+    }
+}
+
+window.onload = () => { carregarDados(); carregarINPE(); };
+</script>
 </body>
 </html>
