@@ -8,36 +8,189 @@
     <style>
         :root {
             --bg: #f0f4f8; --card-bg: #ffffff; --text: #2c3e50;
-            --primary: #1b4d3e; --accent: #38bdf8; --border: #d1d5db;
+            --primary: #1b4d3e; --accent: #0284c7; --border: #d1d5db;
         }
+        * { box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
         .header { text-align: center; background: linear-gradient(135deg, var(--primary), #2c6b56); color: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
         .header h1 { margin: 0 0 5px 0; font-size: 1.5em; }
         .header p { margin: 0; font-size: 0.9em; opacity: 0.9; }
-        
-        /* Layout Grid baseado no croqui */
-        .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; grid-template-rows: auto auto; gap: 20px; max-width: 1200px; margin: 0 auto; }
-        
-        .card { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border); display: flex; flex-direction: column; }
-        .card h2 { font-size: 1.1em; color: var(--primary); margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid var(--bg); padding-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
 
-        /* Medidor Ilustrativo */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; grid-template-rows: auto auto; gap: 20px; max-width: 1250px; margin: 0 auto; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border); display: flex; flex-direction: column; }
+        .card h2 { font-size: 1.05em; color: var(--primary); margin-top: 0; margin-bottom: 12px; border-bottom: 2px solid var(--bg); padding-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* ===== MEDIDOR CUBO 3D ===== */
         .gauge-container { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 1; }
-        .gauge-visual { position: relative; width: 120px; height: 300px; display: flex; align-items: flex-end; perspective: 800px; margin-bottom: 20px; }
-        .gauge-body { position: relative; width: 100%; height: 100%; border: 3px solid #64748b; border-radius: 8px 8px 4px 4px; background: #f8fafc; transform: rotateY(-10deg); box-shadow: inset 0 0 15px rgba(0,0,0,0.1); overflow: hidden; z-index: 2; }
-        .gauge-water { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, #38bdf8, #0284c7); transition: height 1s ease; }
-        .gauge-water::before { content: ""; position: absolute; top: -5px; left: 0; right: 0; height: 10px; background: #7dd3fc; border-radius: 50%; opacity: 0.8; }
-        .gauge-mark { position: absolute; left: 0; right: 0; border-top: 1px dashed #f59e0b; z-index: 3; }
-        .gauge-label { position: absolute; right: -45px; top: -8px; font-size: 0.75em; font-weight: bold; color: #d97706; }
-        
-        /* Tabela */
-        .table-container { overflow-y: auto; max-height: 400px; border: 1px solid var(--border); border-radius: 8px; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-        th { background: #e2e8f0; color: var(--text); position: sticky; top: 0; padding: 10px; text-align: left; z-index: 10; }
-        td { padding: 10px; border-bottom: 1px solid var(--border); }
+
+        .gauge-stage {
+            position: relative;
+            width: 220px;
+            height: 360px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 900px;
+            margin: 10px 0 6px 0;
+        }
+
+        /* Marco de memória 2000 acima do cubo */
+        .gauge-memory {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 5;
+        }
+        .gauge-memory .flag {
+            display: inline-block;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #1c1917;
+            font-weight: 800;
+            font-size: 0.72em;
+            padding: 5px 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(245,158,11,0.45);
+            animation: pulseMem 3s ease-in-out infinite;
+            line-height: 1.3;
+        }
+        .gauge-memory .flag small { display:block; font-weight:600; font-size:0.88em; opacity:0.85; }
+        @keyframes pulseMem {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Cubo 3D */
+        .cube-wrapper {
+            position: relative;
+            width: 130px;
+            height: 280px;
+            margin-top: 50px;
+            transform-style: preserve-3d;
+            transform: rotateX(-6deg) rotateY(-18deg);
+        }
+        .cube-face {
+            position: absolute;
+            border: 2px solid #334155;
+            overflow: hidden;
+        }
+        /* Face frontal */
+        .face-front {
+            width: 100%;
+            height: 100%;
+            left: 0; top: 0;
+            background: linear-gradient(180deg, rgba(248,250,252,0.6), rgba(226,232,240,0.8));
+            z-index: 3;
+            box-shadow: inset 0 0 18px rgba(0,0,0,0.12);
+        }
+        /* Face lateral direita */
+        .face-right {
+            width: 26px;
+            height: 100%;
+            left: 100%; top: 0;
+            background: linear-gradient(90deg, #cbd5e1, #94a3b8);
+            transform-origin: left center;
+            transform: rotateY(90deg);
+            border-left: none;
+        }
+        /* Face superior (tampa) */
+        .face-top {
+            width: 100%;
+            height: 26px;
+            left: 0; top: -26px;
+            background: linear-gradient(180deg, #e2e8f0, #cbd5e1);
+            transform-origin: bottom center;
+            transform: rotateX(90deg);
+            border-bottom: none;
+        }
+
+        /* Água dentro da face frontal */
+        .water {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 0%;
+            background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 45%, #0369a1 100%);
+            transition: height 1.2s cubic-bezier(0.4,0,0.2,1);
+            box-shadow: inset 0 0 18px rgba(56,189,248,0.55);
+        }
+        .water::before {
+            content: "";
+            position: absolute;
+            top: -4px; left: 0; right: 0;
+            height: 8px;
+            background: radial-gradient(circle at 8px 4px, #7dd3fc 3px, transparent 4px) repeat-x;
+            background-size: 16px 8px;
+            opacity: 0.9;
+            animation: wave 2.5s linear infinite;
+        }
+        @keyframes wave {
+            0% { background-position: 0 0; }
+            100% { background-position: 16px 0; }
+        }
+        /* Água também na face lateral (para dar volume) */
+        .water-side {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 0%;
+            background: linear-gradient(180deg, #0284c7, #075985);
+            transition: height 1.2s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        /* Linhas de marcação dentro da face frontal */
+        .mark-line {
+            position: absolute;
+            left: 0; right: 0;
+            height: 0;
+            border-top: 2px dashed rgba(251,191,36,0.85);
+            z-index: 4;
+        }
+        /* Rótulos das marcações à direita do cubo */
+        .mark-label {
+            position: absolute;
+            left: calc(100% + 22px);
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.72em;
+            font-weight: 800;
+            color: #b45309;
+            white-space: nowrap;
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            padding: 2px 6px;
+            border-radius: 4px;
+            z-index: 6;
+        }
+        /* Linha guia que liga o cubo ao rótulo */
+        .mark-guide {
+            position: absolute;
+            left: 100%;
+            width: 20px;
+            height: 0;
+            border-top: 1px dashed #f59e0b;
+            top: 50%;
+            z-index: 5;
+        }
+
+        /* Valor numérico abaixo do medidor */
+        .gauge-readout { text-align: center; margin-top: 10px; }
+        .gauge-readout .big { font-size: 1.9em; font-weight: 800; color: #0284c7; line-height: 1; }
+        .gauge-readout .sub { font-size: 0.78em; color: #64748b; margin-top: 4px; }
+        .gauge-readout .eqv { font-size: 0.8em; color: #b45309; font-weight: 700; margin-top: 4px; }
+
+        /* ===== TABELA ===== */
+        .table-container { overflow: auto; max-height: 420px; border: 1px solid var(--border); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+        th { background: #e2e8f0; color: var(--text); position: sticky; top: 0; padding: 9px 8px; text-align: left; z-index: 10; font-weight: 700; font-size: 0.9em; line-height: 1.2; }
+        th small { display: block; font-weight: 500; font-size: 0.82em; color: #64748b; margin-top: 2px; }
+        td { padding: 8px; border-bottom: 1px solid var(--border); }
         .row-2000 { background-color: #fef3c7; font-weight: bold; border-bottom: 2px solid #f59e0b; }
+        .row-2000 td { font-size: 0.95em; }
+        .row-total { background-color: #e0f2fe; font-weight: 800; color: #075985; border-top: 2px solid #0284c7; }
         .row-current { background-color: #f0fdf4; }
-        
+        .col-acum { color: #0369a1; font-weight: 600; }
+        .col-inst { color: #475569; }
+
         /* Botões */
         .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.9em; width: 100%; margin-top: 15px; transition: background 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
         .btn:hover { background: #143d31; }
@@ -54,6 +207,8 @@
         .links-box a { text-decoration: none; background: #e0f2fe; color: #0369a1; padding: 8px 12px; border-radius: 6px; font-size: 0.85em; font-weight: bold; transition: background 0.2s; }
         .links-box a:hover { background: #bae6fd; }
 
+        .subtitle-sm { font-size: 0.76em; color: #64748b; margin: -6px 0 10px 0; line-height: 1.4; }
+
         @media (max-width: 900px) {
             .dashboard-grid { grid-template-columns: 1fr; }
         }
@@ -67,25 +222,59 @@
     </header>
 
     <div class="dashboard-grid">
-        
+
         <!-- 1. MEDIDOR ILUSTRATIVO -->
         <div class="card">
             <h2>Medidor Ilustrativo</h2>
+            <p class="subtitle-sm">Cada caixa d'água cheia = 100 mm de chuva em 10 m² (1.000 L). Cubo 3D com escala até 400 mm.</p>
             <div class="gauge-container">
-                <div class="gauge-visual">
-                    <div class="gauge-body">
-                        <div class="gauge-water" id="gauge-water" style="height: 0%;"></div>
-                        <!-- Marcações -->
-                        <div class="gauge-mark" style="bottom: 25%;"><div class="gauge-label">100mm</div></div>
-                        <div class="gauge-mark" style="bottom: 50%;"><div class="gauge-label">200mm</div></div>
-                        <div class="gauge-mark" style="bottom: 75%;"><div class="gauge-label">300mm</div></div>
-                        <div class="gauge-mark" style="bottom: 100%;"><div class="gauge-label">400mm</div></div>
+                <div class="gauge-stage">
+                    <!-- Marco de memória 2000 -->
+                    <div class="gauge-memory">
+                        <div class="flag">
+                            🕰️ Virada 2000
+                            <small>453,2 mm · 4,53 caixas</small>
+                        </div>
+                    </div>
+
+                    <!-- Cubo 3D -->
+                    <div class="cube-wrapper">
+                        <!-- Face superior -->
+                        <div class="cube-face face-top"></div>
+                        <!-- Face lateral direita -->
+                        <div class="cube-face face-right">
+                            <div class="water-side" id="water-side" style="height:0%;"></div>
+                        </div>
+                        <!-- Face frontal -->
+                        <div class="cube-face face-front">
+                            <div class="water" id="gauge-water" style="height:0%;"></div>
+                            <!-- Linhas de marcação -->
+                            <div class="mark-line" style="bottom:25%;">
+                                <div class="mark-guide"></div>
+                                <div class="mark-label">100 mm</div>
+                            </div>
+                            <div class="mark-line" style="bottom:50%;">
+                                <div class="mark-guide"></div>
+                                <div class="mark-label">200 mm</div>
+                            </div>
+                            <div class="mark-line" style="bottom:75%;">
+                                <div class="mark-guide"></div>
+                                <div class="mark-label">300 mm</div>
+                            </div>
+                            <div class="mark-line" style="bottom:100%;">
+                                <div class="mark-guide"></div>
+                                <div class="mark-label">400 mm</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div style="text-align: center;">
-                    <div style="font-size: 1.8em; font-weight: bold; color: #0284c7;" id="gauge-value">0 mm</div>
-                    <div style="font-size: 0.8em; color: #64748b;">Acumulado em 5 dias</div>
+
+                <div class="gauge-readout">
+                    <div class="big" id="gauge-value">0 mm</div>
+                    <div class="sub">Acumulado em 5 dias</div>
+                    <div class="eqv" id="gauge-equiv">= 0,00 caixas d'água</div>
                 </div>
+
                 <button class="btn" onclick="carregarDados()" id="btn-update-gauge">🔄 Atualizar</button>
             </div>
         </div>
@@ -93,14 +282,21 @@
         <!-- 2. TABELA DE DADOS -->
         <div class="card">
             <h2>Tabela de Dados</h2>
+            <p class="subtitle-sm">
+                Cada linha mostra a <strong>chuva no instante</strong> (mm naquela hora) e os <strong>acumulados</strong> em 24h, 72h e 5 dias até aquele momento.
+                A linha do ano 2000 é o evento histórico de referência.
+            </p>
             <div class="table-container">
                 <table>
                     <thead>
                         <tr>
-                            <th>Data/Hora</th>
-                            <th>Chuva (mm)</th>
-                            <th>Temp (°C)</th>
-                            <th>Vento (km/h)</th>
+                            <th>Data / Hora<small>instante da medição</small></th>
+                            <th>Chuva no Instante<small>mm naquela hora</small></th>
+                            <th>Acumulado 24h<small>mm nas últimas 24h</small></th>
+                            <th>Acumulado 72h<small>mm nas últimas 72h</small></th>
+                            <th>Acumulado 5 dias<small>mm nos últimos 5 dias</small></th>
+                            <th>Temp<small>°C</small></th>
+                            <th>Vento<small>km/h</small></th>
                         </tr>
                     </thead>
                     <tbody id="tabela-dados">
@@ -143,6 +339,7 @@
         const LON_CAMPOS = -45.5910;
         const MAX_GAUGE_MM = 400;
         const MEMORIA_2000 = 453.2;
+        const MM_PER_CAIXA = 100; // 100 mm em 10 m² = 1.000 L = 1 caixa
 
         // INICIALIZA MAPA
         const map = L.map('map').setView([LAT_CAMPOS, LON_CAMPOS], 12);
@@ -150,12 +347,14 @@
             maxZoom: 18, attribution: '&copy; OpenStreetMap'
         }).addTo(map);
 
-        // Carrega contorno do IBGE
+        // Contorno do IBGE
         fetch('https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3509700?formato=application/vnd.geo+json')
             .then(r => r.json())
-            .then(g => L.geoJSON(g, { style: { color: '#1b4d3e', weight: 2, fillOpacity: 0.05 } }).addTo(map));
+            .then(g => L.geoJSON(g, { style: { color: '#1b4d3e', weight: 2, fillOpacity: 0.05 } }).addTo(map))
+            .catch(() => {});
 
-        // FUNÇÃO PRINCIPAL DE DADOS
+        let marcadorCampos = null;
+
         async function carregarDados() {
             const btn1 = document.getElementById('btn-update-gauge');
             const btn2 = document.getElementById('btn-update-table');
@@ -163,63 +362,109 @@
             btn1.disabled = true; btn2.disabled = true;
 
             try {
-                // Chamada Open-Meteo (Pegando dados horários dos últimos 5 dias)
                 const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&hourly=precipitation,temperature_2m,wind_speed_10m&past_days=5&timezone=auto`;
                 const response = await fetch(url);
                 const data = await response.json();
-                
+
                 const times = data.hourly.time;
                 const rains = data.hourly.precipitation;
                 const temps = data.hourly.temperature_2m;
                 const winds = data.hourly.wind_speed_10m;
 
+                // ===== Cálculo de acumulados por hora =====
+                // Para cada índice i, calculamos a chuva acumulada nas janelas de 24h, 72h e 5 dias
+                function somaJanela(endIdx, horas) {
+                    let s = 0;
+                    const start = Math.max(0, endIdx - horas + 1);
+                    for (let k = start; k <= endIdx; k++) s += (rains[k] || 0);
+                    return s;
+                }
+
+                let total5Days = rains.reduce((a, b) => a + (b || 0), 0);
+
+                // ===== Medidor =====
+                const pct = Math.min(100, (total5Days / MAX_GAUGE_MM) * 100);
+                document.getElementById('gauge-water').style.height = pct + '%';
+                document.getElementById('water-side').style.height = pct + '%';
+                document.getElementById('gauge-value').innerText = total5Days.toFixed(1).replace('.', ',') + ' mm';
+                const caixas = total5Days / MM_PER_CAIXA;
+                document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
+
+                // ===== Tabela =====
                 let tableHTML = '';
-                
-                // 1. Linha Histórica de 2000
+
+                // Linha histórica 2000
                 tableHTML += `
                     <tr class="row-2000">
-                        <td>31/12/1999 a 04/01/2000</td>
-                        <td>${MEMORIA_2000} mm (Total)</td>
-                        <td>-</td>
-                        <td>-</td>
+                        <td>31/12/1999 – 04/01/2000<br><small>5 dias de evento</small></td>
+                        <td class="col-inst">—</td>
+                        <td class="col-acum">—</td>
+                        <td class="col-acum">—</td>
+                        <td class="col-acum">${MEMORIA_2000.toFixed(1).replace('.', ',')} mm</td>
+                        <td>—</td>
+                        <td>—</td>
                     </tr>
                 `;
 
-                // 2. Calcular acumulado de 5 dias para o medidor
-                let total5Days = rains.reduce((a, b) => a + (b || 0), 0);
-                
-                // Atualiza Medidor
-                let gaugePercent = Math.min(100, (total5Days / MAX_GAUGE_MM) * 100);
-                document.getElementById('gauge-water').style.height = `${gaugePercent}%`;
-                document.getElementById('gauge-value').innerText = `${total5Days.toFixed(1)} mm`;
+                // Linhas das últimas 5 dias, de 12 em 12h, mais recente primeiro
+                // Pegamos apenas as últimas ~10 medições para não ficar gigante
+                const lastIdx = times.length - 1;
+                const step = 12; // 12 horas
+                const linhas = [];
+                for (let i = lastIdx; i >= 0; i -= step) {
+                    linhas.push(i);
+                }
 
-                // 3. Preencher tabela atual (decrescente - de 12 em 12 horas para não ficar gigante)
-                for (let i = times.length - 1; i >= 0; i -= 12) {
+                linhas.forEach(i => {
                     const dt = new Date(times[i]);
                     const dateStr = dt.toLocaleDateString('pt-BR');
                     const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                    
-                    // Colorir levemente a linha de hoje
                     const isToday = dt.toDateString() === new Date().toDateString();
-                    const rowClass = isToday ? 'row-current' : '';
+                    const cls = isToday ? 'row-current' : '';
+
+                    const chuvaInstante = rains[i] || 0;
+                    const ac24 = somaJanela(i, 24);
+                    const ac72 = somaJanela(i, 72);
+                    const ac5d = somaJanela(i, 120);
 
                     tableHTML += `
-                        <tr class="${rowClass}">
-                            <td>${dateStr} ${timeStr}</td>
-                            <td>${(rains[i] || 0).toFixed(1)} mm</td>
-                            <td>${(temps[i] || 0).toFixed(1)} °C</td>
-                            <td>${(winds[i] || 0).toFixed(1)} km/h</td>
+                        <tr class="${cls}">
+                            <td>${dateStr} ${timeStr}<br><small>medição horária</small></td>
+                            <td class="col-inst">${chuvaInstante.toFixed(1).replace('.', ',')} mm</td>
+                            <td class="col-acum">${ac24.toFixed(1).replace('.', ',')} mm</td>
+                            <td class="col-acum">${ac72.toFixed(1).replace('.', ',')} mm</td>
+                            <td class="col-acum">${ac5d.toFixed(1).replace('.', ',')} mm</td>
+                            <td>${(temps[i] || 0).toFixed(1).replace('.', ',')} °C</td>
+                            <td>${(winds[i] || 0).toFixed(1).replace('.', ',')} km/h</td>
                         </tr>
                     `;
-                }
+                });
+
+                // Linha de totais no final
+                const total24 = somaJanela(lastIdx, 24);
+                const total72 = somaJanela(lastIdx, 72);
+                const total5 = somaJanela(lastIdx, 120);
+                tableHTML += `
+                    <tr class="row-total">
+                        <td>📊 TOTAL ATUAL<br><small>última leitura</small></td>
+                        <td class="col-inst">${(rains[lastIdx] || 0).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${total24.toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${total72.toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${total5.toFixed(1).replace('.', ',')} mm</td>
+                        <td>${(temps[lastIdx] || 0).toFixed(1).replace('.', ',')} °C</td>
+                        <td>${(winds[lastIdx] || 0).toFixed(1).replace('.', ',')} km/h</td>
+                    </tr>
+                `;
 
                 document.getElementById('tabela-dados').innerHTML = tableHTML;
 
-                // Adiciona marcador no mapa
-                L.circleMarker([LAT_CAMPOS, LON_CAMPOS], {
-                    radius: 10, fillColor: total5Days >= 80 ? '#c0392b' : '#27ae60',
+                // ===== Marcador no mapa =====
+                if (marcadorCampos) map.removeLayer(marcadorCampos);
+                marcadorCampos = L.circleMarker([LAT_CAMPOS, LON_CAMPOS], {
+                    radius: 11,
+                    fillColor: total5 >= 200 ? '#1a1a2e' : total5 >= 150 ? '#6c3483' : total5 >= 80 ? '#c0392b' : total5 >= 50 ? '#f39c12' : '#27ae60',
                     color: '#fff', weight: 2, fillOpacity: 0.9
-                }).addTo(map).bindPopup(`<b>Campos do Jordão</b><br>Acumulado 5 dias: ${total5Days.toFixed(1)} mm`);
+                }).addTo(map).bindPopup(`<b>Campos do Jordão</b><br>5 dias: ${total5.toFixed(1)} mm<br>72h: ${total72.toFixed(1)} mm<br>24h: ${total24.toFixed(1)} mm`);
 
             } catch (error) {
                 console.error("Erro ao carregar dados:", error);
@@ -230,7 +475,6 @@
             }
         }
 
-        // Inicializa ao carregar a página
         window.onload = carregarDados;
     </script>
 </body>

@@ -18,61 +18,65 @@
         header h1 { margin: 0 0 4px 0; font-size: 1.45em; }
         header p { margin: 0; font-size: 0.86em; opacity: 0.9; }
 
-        /* Grid conforme o croqui Admin */
-        .admin-grid {
-            display: grid;
-            grid-template-columns: 1fr 2fr;
-            grid-template-rows: auto auto auto;
-            gap: 18px;
-            max-width: 1300px;
-            margin: 0 auto;
-        }
-        .card {
-            background: var(--card-bg); border-radius: 12px; padding: 18px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border);
-            display: flex; flex-direction: column;
-        }
-        .card h2 {
-            font-size: 1em; color: var(--primary); margin: 0 0 12px 0;
-            border-bottom: 2px solid var(--bg); padding-bottom: 8px;
-            text-transform: uppercase; letter-spacing: 0.5px;
-        }
+        .admin-grid { display: grid; grid-template-columns: 1fr 2fr; grid-template-rows: auto auto auto; gap: 18px; max-width: 1300px; margin: 0 auto; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border); display: flex; flex-direction: column; }
+        .card h2 { font-size: 1em; color: var(--primary); margin: 0 0 12px 0; border-bottom: 2px solid var(--bg); padding-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
         .span-2 { grid-column: span 2; }
+        .subtitle-sm { font-size: 0.76em; color: #64748b; margin: -6px 0 10px 0; line-height: 1.4; }
 
-        /* Medidor Ilustrativo */
+        /* ===== MEDIDOR 3D (cubo real) ===== */
         .gauge-container { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 1; }
-        .gauge-visual { position: relative; width: 110px; height: 260px; display: flex; align-items: flex-end; perspective: 800px; margin-bottom: 16px; }
-        .gauge-body { position: relative; width: 100%; height: 100%; border: 3px solid #64748b; border-radius: 8px 8px 4px 4px; background: #f8fafc; transform: rotateY(-10deg); box-shadow: inset 0 0 15px rgba(0,0,0,0.1); overflow: hidden; z-index: 2; }
-        .gauge-water { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, #38bdf8, #0284c7); transition: height 1s ease; }
-        .gauge-water::before { content: ""; position: absolute; top: -5px; left: 0; right: 0; height: 10px; background: #7dd3fc; border-radius: 50%; opacity: 0.8; }
-        .gauge-mark { position: absolute; left: 0; right: 0; border-top: 1px dashed #f59e0b; z-index: 3; }
-        .gauge-label { position: absolute; right: -42px; top: -8px; font-size: 0.72em; font-weight: bold; color: #d97706; }
-        .gauge-memory { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 6px; text-align: center; font-size: 0.7em; font-weight: bold; color: #b45309; background: #fef3c7; padding: 4px 6px; border-radius: 6px; border: 1px solid #f59e0b; }
+        .gauge-stage { position: relative; width: 220px; height: 330px; display: flex; align-items: center; justify-content: center; perspective: 900px; margin: 10px 0 6px 0; }
+        .gauge-memory { position: absolute; top: 0; left: 0; right: 0; text-align: center; z-index: 5; }
+        .gauge-memory .flag { display: inline-block; background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1917; font-weight: 800; font-size: 0.72em; padding: 5px 10px; border-radius: 8px; box-shadow: 0 4px 12px rgba(245,158,11,0.45); animation: pulseMem 3s ease-in-out infinite; line-height: 1.3; }
+        .gauge-memory .flag small { display: block; font-weight: 600; font-size: 0.88em; opacity: 0.85; }
+        @keyframes pulseMem { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 
-        /* Tabelas */
-        .table-container { overflow: auto; max-height: 380px; border: 1px solid var(--border); border-radius: 8px; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
-        th { background: #e2e8f0; color: var(--text); position: sticky; top: 0; padding: 9px 8px; text-align: left; z-index: 10; font-weight: 700; }
+        .cube-wrapper { position: relative; width: 130px; height: 260px; margin-top: 50px; transform-style: preserve-3d; transform: rotateX(-6deg) rotateY(-18deg); }
+        .cube-face { position: absolute; border: 2px solid #334155; overflow: hidden; }
+        .face-front { width: 100%; height: 100%; left: 0; top: 0; background: linear-gradient(180deg, rgba(248,250,252,0.6), rgba(226,232,240,0.8)); z-index: 3; box-shadow: inset 0 0 18px rgba(0,0,0,0.12); }
+        .face-right { width: 26px; height: 100%; left: 100%; top: 0; background: linear-gradient(90deg, #cbd5e1, #94a3b8); transform-origin: left center; transform: rotateY(90deg); border-left: none; }
+        .face-top { width: 100%; height: 26px; left: 0; top: -26px; background: linear-gradient(180deg, #e2e8f0, #cbd5e1); transform-origin: bottom center; transform: rotateX(90deg); border-bottom: none; }
+
+        .water { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 45%, #0369a1 100%); transition: height 1.2s cubic-bezier(0.4,0,0.2,1); box-shadow: inset 0 0 18px rgba(56,189,248,0.55); }
+        .water::before { content: ""; position: absolute; top: -4px; left: 0; right: 0; height: 8px; background: radial-gradient(circle at 8px 4px, #7dd3fc 3px, transparent 4px) repeat-x; background-size: 16px 8px; opacity: 0.9; animation: wave 2.5s linear infinite; }
+        @keyframes wave { 0% { background-position: 0 0; } 100% { background-position: 16px 0; } }
+        .water-side { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: linear-gradient(180deg, #0284c7, #075985); transition: height 1.2s cubic-bezier(0.4,0,0.2,1); }
+
+        .mark-line { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(251,191,36,0.85); z-index: 4; }
+        .mark-label { position: absolute; left: calc(100% + 22px); top: 50%; transform: translateY(-50%); font-size: 0.7em; font-weight: 800; color: #b45309; white-space: nowrap; background: #fef3c7; border: 1px solid #f59e0b; padding: 2px 6px; border-radius: 4px; z-index: 6; }
+        .mark-guide { position: absolute; left: 100%; width: 20px; height: 0; border-top: 1px dashed #f59e0b; top: 50%; z-index: 5; }
+
+        .gauge-readout { text-align: center; margin-top: 8px; }
+        .gauge-readout .big { font-size: 1.8em; font-weight: 800; color: #0284c7; line-height: 1; }
+        .gauge-readout .sub { font-size: 0.75em; color: #64748b; margin-top: 4px; }
+        .gauge-readout .eqv { font-size: 0.78em; color: #b45309; font-weight: 700; margin-top: 4px; }
+
+        /* ===== TABELAS ===== */
+        .table-container { overflow: auto; max-height: 400px; border: 1px solid var(--border); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.8em; }
+        th { background: #e2e8f0; color: var(--text); position: sticky; top: 0; padding: 9px 8px; text-align: left; z-index: 10; font-weight: 700; line-height: 1.2; }
+        th small { display: block; font-weight: 500; font-size: 0.82em; color: #64748b; margin-top: 2px; }
         td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
         .row-2000 { background-color: #fef3c7; font-weight: bold; border-bottom: 2px solid #f59e0b; }
         .row-current { background-color: #f0fdf4; }
-        .badge { padding: 2px 7px; border-radius: 10px; font-size: 0.72em; font-weight: bold; text-transform: uppercase; white-space: nowrap; }
+        .row-quake { background-color: #fef2f2; }
+        .col-acum { color: #0369a1; font-weight: 600; }
+        .col-inst { color: #475569; }
+
+        .badge { padding: 2px 7px; border-radius: 10px; font-size: 0.7em; font-weight: bold; text-transform: uppercase; white-space: nowrap; }
         .b-baixo { background: #d4efdf; color: #1e8449; }
         .b-mod { background: #f9e79f; color: #7d6608; }
         .b-alto { background: #f5b7b1; color: #78281f; }
         .b-muito { background: #e8daef; color: #4a235a; }
         .b-ext { background: #d5d8dc; color: #17202a; }
 
-        /* Botões */
         .btn { background: var(--primary); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.88em; transition: background 0.2s; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
         .btn:hover { background: #143d31; }
         .btn:disabled { background: #64748b; cursor: wait; }
-        .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-        .btn-sm { padding: 6px 12px; font-size: 0.8em; }
 
-        /* Mapa */
         #map-regional { width: 100%; height: 420px; border-radius: 8px; border: 2px solid var(--border); z-index: 1; }
-        .map-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 0.76em; color: #555; }
+        .map-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 0.74em; color: #555; }
         .map-legend span::before { content: "● "; font-size: 1em; }
         .lg-baixo::before { color: var(--ok); }
         .lg-mod::before { color: var(--warn); }
@@ -80,13 +84,12 @@
         .lg-muito::before { color: var(--purple); }
         .lg-ext::before { color: var(--dark); }
 
-        /* Gráficos */
         .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
         .chart-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; height: 280px; position: relative; }
         .chart-box h4 { margin: 0 0 8px 0; font-size: 0.82em; color: var(--primary); text-transform: uppercase; }
         .chart-canvas-wrap { position: relative; height: calc(100% - 26px); width: 100%; }
 
-        /* Tela de senha */
+        /* Login */
         #login-screen { position: fixed; inset: 0; background: #0f172a; display: flex; align-items: center; justify-content: center; z-index: 9999; }
         .login-box { background: #1e293b; padding: 28px; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); color: #f8fafc; width: 320px; text-align: center; border: 1px solid #334155; }
         .login-box h3 { margin: 0 0 8px 0; color: #38bdf8; }
@@ -94,8 +97,6 @@
         .login-box input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; margin-bottom: 12px; font-size: 0.9em; outline: none; }
         .login-box input:focus { border-color: #38bdf8; }
         .login-error { color: #f87171; font-size: 0.78em; min-height: 18px; margin-bottom: 8px; }
-
-        .subtitle-sm { font-size: 0.76em; color: #64748b; margin: -6px 0 10px 0; }
 
         @media (max-width: 900px) {
             .admin-grid { grid-template-columns: 1fr; }
@@ -105,7 +106,7 @@
 </head>
 <body>
 
-<!-- ============ TELA DE ACESSO SIMPLES ============ -->
+<!-- LOGIN -->
 <div id="login-screen">
     <div class="login-box">
         <h3>🔒 Painel Administrativo</h3>
@@ -113,7 +114,7 @@
         <input type="password" id="pwd" placeholder="Digite a senha" onkeydown="if(event.key==='Enter') tentarLogin()">
         <div class="login-error" id="login-error"></div>
         <button class="btn" style="width:100%;" onclick="tentarLogin()">Entrar</button>
-        <p style="margin-top:12px; font-size:0.7em; color:#64748b;">Senha padrão: <code>campos2026</code> (altere no código)</p>
+        <p style="margin-top:12px; font-size:0.7em; color:#64748b;">Senha padrão: <code>campos2026</code></p>
     </div>
 </div>
 
@@ -126,56 +127,66 @@
 
 <div class="admin-grid">
 
-    <!-- ===== 1. MEDIDOR ILUSTRATIVO (ESQUERDA SUPERIOR) ===== -->
+    <!-- 1. MEDIDOR -->
     <div class="card">
         <h2>Medidor Ilustrativo</h2>
-        <p class="subtitle-sm">Pior cenário regional (5 dias) — base 400 mm</p>
+        <p class="subtitle-sm">Pior cenário regional (5 dias) — cubo 3D com escala até 400 mm.</p>
         <div class="gauge-container">
-            <div class="gauge-visual">
-                <div class="gauge-memory">🕰️ 2000: 453 mm</div>
-                <div class="gauge-body">
-                    <div class="gauge-water" id="gauge-water" style="height: 0%;"></div>
-                    <div class="gauge-mark" style="bottom: 25%;"><div class="gauge-label">100mm</div></div>
-                    <div class="gauge-mark" style="bottom: 50%;"><div class="gauge-label">200mm</div></div>
-                    <div class="gauge-mark" style="bottom: 75%;"><div class="gauge-label">300mm</div></div>
-                    <div class="gauge-mark" style="bottom: 100%;"><div class="gauge-label">400mm</div></div>
+            <div class="gauge-stage">
+                <div class="gauge-memory">
+                    <div class="flag">🕰️ Virada 2000<small>453,2 mm · 4,53 caixas</small></div>
+                </div>
+                <div class="cube-wrapper">
+                    <div class="cube-face face-top"></div>
+                    <div class="cube-face face-right">
+                        <div class="water-side" id="water-side" style="height:0%;"></div>
+                    </div>
+                    <div class="cube-face face-front">
+                        <div class="water" id="gauge-water" style="height:0%;"></div>
+                        <div class="mark-line" style="bottom:25%;"><div class="mark-guide"></div><div class="mark-label">100 mm</div></div>
+                        <div class="mark-line" style="bottom:50%;"><div class="mark-guide"></div><div class="mark-label">200 mm</div></div>
+                        <div class="mark-line" style="bottom:75%;"><div class="mark-guide"></div><div class="mark-label">300 mm</div></div>
+                        <div class="mark-line" style="bottom:100%;"><div class="mark-guide"></div><div class="mark-label">400 mm</div></div>
+                    </div>
                 </div>
             </div>
-            <div style="text-align: center;">
-                <div style="font-size: 1.7em; font-weight: bold; color: #0284c7;" id="gauge-value">0 mm</div>
-                <div style="font-size: 0.78em; color: #64748b;" id="gauge-origin">—</div>
+            <div class="gauge-readout">
+                <div class="big" id="gauge-value">0 mm</div>
+                <div class="sub" id="gauge-origin">—</div>
+                <div class="eqv" id="gauge-equiv">= 0,00 caixas d'água</div>
             </div>
-            <button class="btn" onclick="carregarTudo()" id="btn-update-main">🔄 Atualizar Tudo</button>
+            <button class="btn" style="width:100%; margin-top:12px;" onclick="carregarTudo()" id="btn-update-main">🔄 Atualizar Tudo</button>
         </div>
     </div>
 
-    <!-- ===== 2. TABELA DE DADOS (DIREITA SUPERIOR) ===== -->
+    <!-- 2. TABELA ADMIN -->
     <div class="card">
         <h2>Tabela de Dados</h2>
-        <p class="subtitle-sm">Dados do ano 2000 + dados atuais (chuva, temperatura, vento, UV, abalos sísmicos)</p>
+        <p class="subtitle-sm">Linha de 2000 (incidente) + abalos sísmicos globais + dados horários de Campos do Jordão (instante, 24h, 72h, 5 dias, UV).</p>
         <div class="table-container">
             <table>
                 <thead>
                     <tr>
-                        <th>Data/Hora</th>
-                        <th>Chuva</th>
-                        <th>Temp</th>
-                        <th>Vento</th>
-                        <th>UV</th>
+                        <th>Data/Hora<small>instante</small></th>
+                        <th>Chuva Instante<small>mm/h</small></th>
+                        <th>Acum. 24h<small>mm</small></th>
+                        <th>Acum. 72h<small>mm</small></th>
+                        <th>Acum. 5 dias<small>mm</small></th>
+                        <th>Temp<small>°C</small></th>
+                        <th>Vento<small>km/h</small></th>
+                        <th>UV<small>índice</small></th>
                         <th>Evento / Abalo Sísmico</th>
                     </tr>
                 </thead>
-                <tbody id="tabela-admin">
-                    <!-- Preenchido via JS -->
-                </tbody>
+                <tbody id="tabela-admin"></tbody>
             </table>
         </div>
     </div>
 
-    <!-- ===== 3. MAPA REGIONAL (INFERIOR ESQUERDO) ===== -->
+    <!-- 3. MAPA REGIONAL -->
     <div class="card">
         <h2>Mapa Regional — Municípios ao Redor</h2>
-        <p class="subtitle-sm">Limites visíveis via IBGE · Campos do Jordão em destaque</p>
+        <p class="subtitle-sm">Limites visíveis via IBGE · Campos do Jordão em destaque.</p>
         <div id="map-regional"></div>
         <div class="map-legend">
             <span class="lg-baixo">&lt; 50mm</span>
@@ -186,31 +197,29 @@
         </div>
     </div>
 
-    <!-- ===== 4. TABELA MUNICÍPIOS VIZINHOS (INFERIOR DIREITO) ===== -->
+    <!-- 4. TABELA VIZINHOS -->
     <div class="card">
-        <h2>Tabela de Dados dos Municípios Vizinhos</h2>
-        <p class="subtitle-sm">Chuva (mm) · Vento · Acumulado 5 dias / 3 dias / Hoje</p>
+        <h2>Municípios Vizinhos</h2>
+        <p class="subtitle-sm">Chuva no instante, vento, acumulados (hoje / 3 dias / 5 dias) e risco 72h.</p>
         <div class="table-container" style="max-height:420px;">
             <table>
                 <thead>
                     <tr>
                         <th>Município</th>
-                        <th>Chuva agora</th>
-                        <th>Vento</th>
-                        <th>Hoje</th>
-                        <th>3 dias</th>
-                        <th>5 dias</th>
+                        <th>Chuva Agora<small>mm/h</small></th>
+                        <th>Vento<small>km/h</small></th>
+                        <th>Hoje<small>mm</small></th>
+                        <th>3 dias<small>mm</small></th>
+                        <th>5 dias<small>mm</small></th>
                         <th>Risco 72h</th>
                     </tr>
                 </thead>
-                <tbody id="tabela-vizinhos">
-                    <!-- Preenchido via JS -->
-                </tbody>
+                <tbody id="tabela-vizinhos"></tbody>
             </table>
         </div>
     </div>
 
-    <!-- ===== 5. GRÁFICOS (RODAPÉ) ===== -->
+    <!-- 5. GRÁFICOS -->
     <div class="card span-2">
         <h2>📊 Gráficos — Formas Visuais Sugeridas</h2>
         <div class="charts-grid">
@@ -219,7 +228,7 @@
                 <div class="chart-canvas-wrap"><canvas id="chart-bars"></canvas></div>
             </div>
             <div class="chart-box">
-                <h4>2. Linha — Variação de temperatura (48h)</h4>
+                <h4>2. Linha — Variação de temperatura (48h) em Campos</h4>
                 <div class="chart-canvas-wrap"><canvas id="chart-temp"></canvas></div>
             </div>
             <div class="chart-box">
@@ -234,24 +243,22 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-// ============ CONFIGURAÇÃO DE ACESSO ============
-// ALTERE A SENHA ABAIXO CONFORME DESEJAR
+// ============ SENHA ============
 const SENHA_ADMIN = "campos2026";
 
 function tentarLogin() {
-    const pwd = document.getElementById('pwd').value;
+    const pwd = document.getElementById('pwd').value.trim();
     if (pwd === SENHA_ADMIN) {
         document.getElementById('login-screen').style.display = 'none';
         document.getElementById('admin-content').style.display = 'block';
         iniciarPainel();
     } else {
-        document.getElementById('login-error').innerText = "Senha incorreta.";
+        document.getElementById('login-error').innerText = "Senha incorreta. Tente novamente.";
     }
 }
 
 // ============ DADOS GEOGRÁFICOS ============
 const CAMPOS = { name: "Campos do Jordão", lat: -22.7380, lng: -45.5910, ibge: 3509700 };
-
 const VIZINHOS = [
     { name: "Santo Antônio do Pinhal", lat: -22.8270, lng: -45.6630, ibge: 3548203 },
     { name: "São Bento do Sapucaí",    lat: -22.6880, lng: -45.7320, ibge: 3548807 },
@@ -264,11 +271,12 @@ const VIZINHOS = [
     { name: "Caçapava",                lat: -23.1000, lng: -45.7070, ibge: 3508504 },
     { name: "Monteiro Lobato",         lat: -22.9540, lng: -45.8360, ibge: 3531704 }
 ];
-
 const TODOS_MUNICIPIOS = [CAMPOS, ...VIZINHOS];
 
-// Limiares de risco (chuva 72h)
+const MEMORIA_2000 = 453.2;
+const MM_PER_CAIXA = 100;
 const THRESH = { MOD: 50, ALTO: 80, MUITO: 150, EXT: 200 };
+
 function classificarRisco(rain72) {
     if (rain72 >= THRESH.EXT) return 'ext';
     if (rain72 >= THRESH.MUITO) return 'muito';
@@ -285,52 +293,50 @@ function badgeRisco(r) {
     return `<span class="badge ${cls}">${lbl}</span>`;
 }
 
-// ============ MAPA REGIONAL ============
-const mapRegional = L.map('map-regional').setView([-22.78, -45.55], 10);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18, attribution: '&copy; OpenStreetMap'
-}).addTo(mapRegional);
+// ============ MAPA E GRÁFICOS ============
+let mapRegional, marcadoresRegionais = {};
+let chartBars, chartTemp, chartQuakes;
+let painelIniciado = false;
 
-// Carrega os contornos de todos os municípios via IBGE
-TODOS_MUNICIPIOS.forEach(m => {
-    fetch(`https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${m.ibge}?formato=application/vnd.geo+json`)
-        .then(r => r.json())
-        .then(g => {
-            const isCampos = m.ibge === CAMPOS.ibge;
-            L.geoJSON(g, {
-                style: {
-                    color: isCampos ? '#1b4d3e' : '#64748b',
-                    weight: isCampos ? 3 : 1.5,
-                    fillColor: isCampos ? '#27ae60' : '#94a3b8',
-                    fillOpacity: isCampos ? 0.15 : 0.05
-                }
-            }).addTo(mapRegional).bindPopup(`<b>${m.name}</b>`);
-        }).catch(() => {});
-});
+function iniciarPainel() {
+    if (painelIniciado) return;
+    painelIniciado = true;
 
-// Marcadores serão adicionados após o fetch meteorológico
-let marcadoresRegionais = {};
+    // Mapa
+    mapRegional = L.map('map-regional').setView([-22.78, -45.55], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '&copy; OpenStreetMap'
+    }).addTo(mapRegional);
 
-// ============ GRÁFICOS ============
-let chartBars = null, chartTemp = null, chartQuakes = null;
+    // Contornos IBGE
+    TODOS_MUNICIPIOS.forEach(m => {
+        fetch(`https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${m.ibge}?formato=application/vnd.geo+json`)
+            .then(r => r.json())
+            .then(g => {
+                const isCampos = m.ibge === CAMPOS.ibge;
+                L.geoJSON(g, {
+                    style: {
+                        color: isCampos ? '#1b4d3e' : '#64748b',
+                        weight: isCampos ? 3 : 1.5,
+                        fillColor: isCampos ? '#27ae60' : '#94a3b8',
+                        fillOpacity: isCampos ? 0.15 : 0.05
+                    }
+                }).addTo(mapRegional).bindPopup(`<b>${m.name}</b>`);
+            }).catch(() => {});
+    });
+
+    initCharts();
+    carregarTudo();
+}
 
 function initCharts() {
     if (chartBars) chartBars.destroy();
     if (chartTemp) chartTemp.destroy();
     if (chartQuakes) chartQuakes.destroy();
 
-    // 1. Barras: chuva 5 dias por município
     chartBars = new Chart(document.getElementById('chart-bars'), {
         type: 'bar',
-        data: {
-            labels: [],
-            datasets: [{
-                label: 'Chuva 5 dias (mm)',
-                data: [],
-                backgroundColor: [],
-                borderRadius: 6
-            }]
-        },
+        data: { labels: [], datasets: [{ label: 'Chuva 5 dias (mm)', data: [], backgroundColor: [], borderRadius: 6 }] },
         options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
@@ -338,21 +344,9 @@ function initCharts() {
         }
     });
 
-    // 2. Linha: variação de temperatura 48h
     chartTemp = new Chart(document.getElementById('chart-temp'), {
         type: 'line',
-        data: {
-            labels: [],
-            datasets: [{
-                label: 'Temperatura (°C)',
-                data: [],
-                borderColor: '#e11d48',
-                backgroundColor: 'rgba(225,29,72,0.1)',
-                tension: 0.3,
-                fill: true,
-                pointRadius: 2
-            }]
-        },
+        data: { labels: [], datasets: [{ label: 'Temperatura (°C)', data: [], borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', tension: 0.3, fill: true, pointRadius: 2 }] },
         options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
@@ -360,28 +354,14 @@ function initCharts() {
         }
     });
 
-    // 3. Dispersão: abalos sísmicos
     chartQuakes = new Chart(document.getElementById('chart-quakes'), {
         type: 'scatter',
-        data: {
-            datasets: [{
-                label: 'Magnitude',
-                data: [],
-                backgroundColor: '#dc2626',
-                borderColor: '#991b1b',
-                pointRadius: (ctx) => Math.max(3, (ctx.raw?.y || 3) * 2),
-                pointHoverRadius: 8
-            }]
-        },
+        data: { datasets: [{ label: 'Magnitude', data: [], backgroundColor: '#dc2626', borderColor: '#991b1b' }] },
         options: {
             responsive: true, maintainAspectRatio: false,
             plugins: {
                 legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: (ctx) => `${ctx.raw.label}`
-                    }
-                }
+                tooltip: { callbacks: { label: (ctx) => ctx.raw.label } }
             },
             scales: {
                 x: { title: { display: true, text: 'Horas atrás' }, reverse: true, beginAtZero: true },
@@ -391,14 +371,14 @@ function initCharts() {
     });
 }
 
-// ============ FUNÇÃO PRINCIPAL ============
+// ============ CARREGAMENTO PRINCIPAL ============
 async function carregarTudo() {
     const btn = document.getElementById('btn-update-main');
     btn.disabled = true;
     btn.innerHTML = '⏳ Carregando...';
 
     try {
-        // ---------- 1. Meteorologia de todos os municípios (Open-Meteo multi-coord) ----------
+        // 1. Open-Meteo multi-coordenadas (todos os municípios)
         const lats = TODOS_MUNICIPIOS.map(m => m.lat).join(',');
         const lons = TODOS_MUNICIPIOS.map(m => m.lng).join(',');
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation,temperature_2m,wind_speed_10m,uv_index&current=temperature_2m,wind_speed_10m,precipitation&past_days=5&forecast_days=1&timezone=auto`;
@@ -407,7 +387,7 @@ async function carregarTudo() {
         const meteoData = await meteoRes.json();
         const meteoList = Array.isArray(meteoData) ? meteoData : [meteoData];
 
-        // ---------- 2. Abalos sísmicos globais (USGS) ----------
+        // 2. USGS terremotos (últimos 7 dias, M2.5+)
         let quakes = [];
         try {
             const usgsRes = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson');
@@ -415,33 +395,37 @@ async function carregarTudo() {
             quakes = usgsData.features || [];
         } catch (e) { console.warn("USGS indisponível:", e); }
 
-        // ---------- 3. Processar cada município ----------
+        // 3. Processar municípios
         const resultados = [];
         let maxRain5d = 0, maxOrigem = '—';
 
         meteoList.forEach((res, idx) => {
             const mun = TODOS_MUNICIPIOS[idx];
             if (!mun || !res.hourly) return;
-
             const h = res.hourly;
-            // Chuva acumulada por dia
-            const dailyRain = {};
-            h.time.forEach((t, i) => {
-                const d = t.split('T')[0];
-                if (!dailyRain[d]) dailyRain[d] = 0;
-                dailyRain[d] += (h.precipitation[i] || 0);
-            });
-            const dates = Object.keys(dailyRain).sort();
-            const last5 = dates.slice(-5).map(d => dailyRain[d] || 0);
 
-            const rain5d = last5.reduce((a, b) => a + b, 0);
-            const rain72 = last5.slice(-3).reduce((a, b) => a + b, 0);
-            const rainHoje = last5[last5.length - 1] || 0;
+            // Soma janelas
+            const soma = (endIdx, horas) => {
+                let s = 0;
+                const start = Math.max(0, endIdx - horas + 1);
+                for (let k = start; k <= endIdx; k++) s += (h.precipitation[k] || 0);
+                return s;
+            };
+            const lastIdx = h.time.length - 1;
+
+            // Acumulado de hoje (apenas horas do dia atual)
+            const todayStr = new Date().toISOString().split('T')[0];
+            let rainHoje = 0;
+            h.time.forEach((t, i) => {
+                if (t.startsWith(todayStr)) rainHoje += (h.precipitation[i] || 0);
+            });
+
+            const rain5d = soma(lastIdx, 120);
+            const rain72 = soma(lastIdx, 72);
             const rainAgora = res.current?.precipitation ?? 0;
+            const risk72 = classificarRisco(rain72);
 
             if (rain5d > maxRain5d) { maxRain5d = rain5d; maxOrigem = mun.name; }
-
-            const risk72 = classificarRisco(rain72);
 
             resultados.push({
                 mun, rain5d, rain72, rainHoje, rainAgora, risk72,
@@ -450,36 +434,36 @@ async function carregarTudo() {
                 hourly: h
             });
 
-            // Marcador no mapa regional
-            if (marcadoresRegionais[mun.name]) {
-                mapRegional.removeLayer(marcadoresRegionais[mun.name]);
-            }
+            // Marcador
+            if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
             marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
                 radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
                 fillColor: corRisco(risk72),
                 color: '#fff', weight: 2, fillOpacity: 0.9
             }).addTo(mapRegional).bindPopup(
-                `<b>${mun.name}</b><br>` +
-                `Chuva 5d: ${rain5d.toFixed(1)} mm<br>` +
-                `Chuva 72h: ${rain72.toFixed(1)} mm<br>` +
-                `Chuva hoje: ${rainHoje.toFixed(1)} mm<br>` +
-                `Risco 72h: ${risk72.toUpperCase()}`
+                `<b>${mun.name}</b><br>Chuva 5d: ${rain5d.toFixed(1)} mm<br>Chuva 72h: ${rain72.toFixed(1)} mm<br>Hoje: ${rainHoje.toFixed(1)} mm<br>Risco: ${risk72.toUpperCase()}`
             );
         });
 
-        // ---------- 4. Atualizar Medidor ----------
+        // 4. Medidor (pior cenário regional)
         const pct = Math.min(100, (maxRain5d / 400) * 100);
         document.getElementById('gauge-water').style.height = pct + '%';
-        document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1) + ' mm';
+        document.getElementById('water-side').style.height = pct + '%';
+        document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1).replace('.', ',') + ' mm';
         document.getElementById('gauge-origin').innerText = 'Maior acumulado: ' + maxOrigem;
+        const caixas = maxRain5d / MM_PER_CAIXA;
+        document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
 
-        // ---------- 5. Tabela Administrativa (dados 2000 + atual + abalos) ----------
+        // 5. Tabela admin
         let adminRows = '';
-        // Linha histórica 2000
+        // Linha 2000
         adminRows += `
             <tr class="row-2000">
-                <td>31/12/1999 – 04/01/2000</td>
-                <td>453,2 mm (5 dias)</td>
+                <td>31/12/1999 – 04/01/2000<br><small>5 dias</small></td>
+                <td class="col-inst">—</td>
+                <td class="col-acum">—</td>
+                <td class="col-acum">—</td>
+                <td class="col-acum">453,2 mm</td>
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
@@ -487,52 +471,116 @@ async function carregarTudo() {
             </tr>
         `;
 
-        // Abalos sísmicos mais recentes (até 8)
-        const topQuakes = quakes.slice(0, 8);
-        topQuakes.forEach(q => {
-            const props = q.properties;
-            const coords = q.geometry.coordinates;
-            const dt = new Date(props.time).toLocaleString('pt-BR');
+        // Abalos sísmicos (até 6)
+        quakes.slice(0, 6).forEach(q => {
+            const p = q.properties, c = q.geometry.coordinates;
+            const dt = new Date(p.time).toLocaleString('pt-BR');
             adminRows += `
-                <tr style="background:#fef2f2;">
+                <tr class="row-quake">
                     <td>${dt}</td>
-                    <td>—</td>
-                    <td>—</td>
-                    <td>—</td>
-                    <td>—</td>
-                    <td>🌍 M${props.mag?.toFixed(1)} — ${props.place} (prof. ${coords[2]}km)</td>
+                    <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                    <td>🌍 M${p.mag?.toFixed(1)} — ${p.place} (prof. ${c[2]}km)</td>
                 </tr>
             `;
         });
 
-        // Dados atuais das últimas 48h para Campos do Jordão (de 12 em 12h)
+        // Dados horários de Campos (últimas 48h, de 12h em 12h)
         const camposRes = meteoList[0];
         if (camposRes && camposRes.hourly) {
             const h = camposRes.hourly;
+            const soma = (endIdx, horas) => {
+                let s = 0;
+                const start = Math.max(0, endIdx - horas + 1);
+                for (let k = start; k <= endIdx; k++) s += (h.precipitation[k] || 0);
+                return s;
+            };
             for (let i = h.time.length - 1; i >= Math.max(0, h.time.length - 48); i -= 12) {
                 const dt = new Date(h.time[i]);
-                const dateStr = dt.toLocaleDateString('pt-BR');
-                const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
                 const isToday = dt.toDateString() === new Date().toDateString();
                 const cls = isToday ? 'row-current' : '';
                 adminRows += `
                     <tr class="${cls}">
-                        <td>${dateStr} ${timeStr}</td>
-                        <td>${(h.precipitation[i] || 0).toFixed(1)} mm</td>
-                        <td>${(h.temperature_2m[i] || 0).toFixed(1)} °C</td>
-                        <td>${(h.wind_speed_10m[i] || 0).toFixed(1)} km/h</td>
+                        <td>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}<br><small>medição horária</small></td>
+                        <td class="col-inst">${(h.precipitation[i] || 0).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 24).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 72).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 120).toFixed(1).replace('.', ',')} mm</td>
+                        <td>${(h.temperature_2m[i] || 0).toFixed(1).replace('.', ',')} °C</td>
+                        <td>${(h.wind_speed_10m[i] || 0).toFixed(1).replace('.', ',')} km/h</td>
                         <td>${(h.uv_index?.[i] ?? '—')}</td>
                         <td>—</td>
                     </tr>
                 `;
             }
         }
-
         document.getElementById('tabela-admin').innerHTML = adminRows;
 
-        // ---------- 6. Tabela Municípios Vizinhos ----------
+        // 6. Tabela vizinhos
         let vizRows = '';
         resultados.forEach(r => {
-            const destaque = r.mun.ibge === CAMPOS.ibge ? 'style="font-weight:bold; background:#f0fdf4;"' : '';
+            const isCampos = r.mun.ibge === CAMPOS.ibge;
             vizRows += `
-                <tr ${
+                <tr ${isCampos ? 'style="font-weight:bold; background:#f0fdf4;"' : ''}>
+                    <td>${isCampos ? '📍 ' : ''}${r.mun.name}</td>
+                    <td class="col-inst">${r.rainAgora.toFixed(1).replace('.', ',')}</td>
+                    <td>${(r.wind ?? 0).toFixed(1).replace('.', ',')}</td>
+                    <td class="col-acum">${r.rainHoje.toFixed(1).replace('.', ',')}</td>
+                    <td class="col-acum">${r.rain72.toFixed(1).replace('.', ',')}</td>
+                    <td class="col-acum">${r.rain5d.toFixed(1).replace('.', ',')}</td>
+                    <td>${badgeRisco(r.risk72)}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('tabela-vizinhos').innerHTML = vizRows;
+
+        // 7. Gráfico de barras (chuva 5 dias)
+        chartBars.data.labels = resultados.map(r => r.mun.name);
+        chartBars.data.datasets[0].data = resultados.map(r => +r.rain5d.toFixed(1));
+        chartBars.data.datasets[0].backgroundColor = resultados.map(r => corRisco(r.risk72));
+        chartBars.update();
+
+        // 8. Gráfico de linha (temperatura 48h)
+        if (camposRes && camposRes.hourly) {
+            const h = camposRes.hourly;
+            const startIdx = Math.max(0, h.time.length - 48);
+            const labels = [], temps = [];
+            for (let i = startIdx; i < h.time.length; i += 3) {
+                const dt = new Date(h.time[i]);
+                labels.push(dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}));
+                temps.push(+((h.temperature_2m[i] || 0).toFixed(1)));
+            }
+            chartTemp.data.labels = labels;
+            chartTemp.data.datasets[0].data = temps;
+            chartTemp.update();
+        }
+
+        // 9. Gráfico de dispersão (terremotos)
+        const now = Date.now();
+        const quakePoints = quakes.slice(0, 100).map(q => {
+            const hoursAgo = (now - q.properties.time) / 3600000;
+            return {
+                x: +hoursAgo.toFixed(1),
+                y: +(q.properties.mag || 0).toFixed(1),
+                label: `M${q.properties.mag?.toFixed(1)} — ${q.properties.place}`
+            };
+        }).filter(p => p.x >= 0 && p.x <= 168);
+        chartQuakes.data.datasets[0].data = quakePoints;
+        chartQuakes.data.datasets[0].pointRadius = quakePoints.map(p => Math.max(3, p.y * 1.8));
+        chartQuakes.update();
+
+    } catch (err) {
+        console.error("Erro no painel admin:", err);
+        alert("Erro ao carregar dados. Verifique a conexão ou tente novamente.");
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🔄 Atualizar Tudo';
+    }
+}
+
+// Garante que o Enter funcione e o botão esteja acessível
+document.getElementById('pwd').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') tentarLogin();
+});
+</script>
+</body>
+</html>
