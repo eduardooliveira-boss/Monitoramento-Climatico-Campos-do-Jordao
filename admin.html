@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo v2.5.0 — Monitoramento Campos do Jordão</title>
+    <title>Painel Administrativo v2.6.0 — Monitoramento Campos do Jordão</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -108,7 +108,7 @@
 <div id="admin-content" style="display:none;">
 
 <header>
-    <span class="app-version" id="app-version-badge">v2.5.0</span>
+    <span class="app-version" id="app-version-badge">v2.6.0</span>
     <h1>🛠️ Painel Administrativo — Defesa & Análise Climática</h1>
     <p>Campos do Jordão + 7 Municípios Limítrofes (SP e MG) | Abalos Sísmicos Globais | Open-Meteo · USGS · IBGE</p>
 </header>
@@ -230,7 +230,7 @@
     <!-- 3. MAPA REGIONAL -->
     <div class="card">
         <h2>Mapa Regional — Municípios Limítrofes</h2>
-        <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP) + Campos do Jordão. Contornos via IBGE.</p>
+        <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
         <div id="map-regional"></div>
         <div class="map-legend">
             <span class="lg-baixo">&lt; 50mm</span>
@@ -301,7 +301,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const APP_VERSION = "2.5.0";
+const APP_VERSION = "2.6.0";
 const APP_RELEASE_DATE = "2026-12-17";
 document.title = `Painel Administrativo v${APP_VERSION} — Monitoramento Campos do Jordão`;
 const badge = document.getElementById('app-version-badge');
@@ -321,6 +321,7 @@ function tentarLogin() {
 }
 
 // ============ GEOGRAFIA: CAMPOS + 7 MUNICÍPIOS LIMÍTROFES ============
+// Código IBGE correto de São Bento do Sapucaí: 3548609
 const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700 };
 
 const VIZINHOS = [
@@ -330,7 +331,7 @@ const VIZINHOS = [
     { name: "Guaratinguetá",           uf: "SP", lat: -22.8160, lng: -45.1930, ibge: 3518404 },
     { name: "Pindamonhangaba",         uf: "SP", lat: -22.9230, lng: -45.4610, ibge: 3538006 },
     { name: "Santo Antônio do Pinhal", uf: "SP", lat: -22.8270, lng: -45.6630, ibge: 3548203 },
-    { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548807 }
+    { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609 }
 ];
 const TODOS_MUNICIPIOS = [CAMPOS, ...VIZINHOS];
 
@@ -397,6 +398,56 @@ let mapRegional, marcadoresRegionais = {};
 let mapQuakes, quakeMarkersLayer;
 let chartBars, chartTemp;
 let painelIniciado = false;
+let camadasMunicipais = [];
+let boundsGrupo = L.latLngBounds([]);
+
+// Resolve código IBGE caso algum código venha inválido, consultando lista oficial
+async function resolverIBGE(m) {
+    if (m.ibge) return m.ibge;
+    try {
+        const url = `https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome=${encodeURIComponent(m.name)}`;
+        const list = await (await fetch(url)).json();
+        const found = list.find(x => (x.nome || '').toLowerCase() === m.name.toLowerCase() && (x.microrregiao?.mesorregiao?.UF?.sigla === m.uf));
+        return found ? found.id : null;
+    } catch { return null; }
+}
+
+async function carregarMalha(m) {
+    const cod = await resolverIBGE(m);
+    if (!cod) return;
+    const tryUrls = [
+        `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${cod}?formato=application/vnd.geo+json`,
+        `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${cod}?formato=application/json`
+    ];
+    for (const u of tryUrls) {
+        try {
+            const r = await fetch(u);
+            if (!r.ok) continue;
+            const g = await r.json();
+            if (!g) continue;
+
+            const isCampos = m.ibge === CAMPOS.ibge || (m.name || '').toLowerCase().includes('campos do jord');
+            const isMG = m.uf === 'MG';
+            const layer = L.geoJSON(g, {
+                style: {
+                    color: isCampos ? '#14532d' : (isMG ? '#7c2d12' : '#1e3a5f'),
+                    weight: isCampos ? 3.5 : 2.4,
+                    opacity: isCampos ? 1 : 0.9,
+                    fillColor: isCampos ? '#27ae60' : (isMG ? '#fb923c' : '#60a5fa'),
+                    fillOpacity: isCampos ? 0.20 : 0.10,
+                    dashArray: isCampos ? null : '5 3'
+                }
+            }).addTo(mapRegional);
+
+            layer.bindPopup(`<b>${m.name} (${m.uf})</b><br>${isCampos ? 'Sede do monitoramento' : 'Limítrofe de Campos do Jordão'}`);
+            layer.bindTooltip(m.name, { permanent: true, direction: 'center', className: 'mun-label' });
+
+            camadasMunicipais.push(layer);
+            if (layer.getBounds) boundsGrupo.extend(layer.getBounds());
+            return;
+        } catch (e) { /* tenta próximo */ }
+    }
+}
 
 function iniciarPainel() {
     if (painelIniciado) return;
@@ -407,23 +458,11 @@ function iniciarPainel() {
         maxZoom: 18, attribution: '&copy; OpenStreetMap · Malhas: IBGE'
     }).addTo(mapRegional);
 
-    TODOS_MUNICIPIOS.forEach(m => {
-        fetch(`https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${m.ibge}?formato=application/vnd.geo+json`)
-            .then(r => r.json())
-            .then(g => {
-                const isCampos = m.ibge === CAMPOS.ibge;
-                const isMG = m.uf === 'MG';
-                L.geoJSON(g, {
-                    style: {
-                        color: isCampos ? '#14532d' : (isMG ? '#7c2d12' : '#1e3a5f'),
-                        weight: isCampos ? 3.5 : 2.4,
-                        opacity: isCampos ? 1 : 0.9,
-                        fillColor: isCampos ? '#27ae60' : (isMG ? '#fb923c' : '#60a5fa'),
-                        fillOpacity: isCampos ? 0.20 : 0.10,
-                        dashArray: isCampos ? null : '5 3'
-                    }
-                }).addTo(mapRegional).bindPopup(`<b>${m.name} (${m.uf})</b><br>Limítrofe de Campos do Jordão`);
-            }).catch(() => {});
+    // Carrega malhas de todos os municípios e depois enquadra o mapa no conjunto completo
+    Promise.all(TODOS_MUNICIPIOS.map(m => carregarMalha(m))).then(() => {
+        if (boundsGrupo.isValid()) {
+            mapRegional.fitBounds(boundsGrupo.pad(0.12));
+        }
     });
 
     initCharts();
