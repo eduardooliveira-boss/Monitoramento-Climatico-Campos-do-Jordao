@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo v2.7.0 — Monitoramento Campos do Jordão</title>
+    <title>Painel Administrativo v2.8.0 — Monitoramento Campos do Jordão</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -121,7 +121,7 @@
 <div id="admin-content" style="display:none;">
 
 <header>
-    <span class="app-version" id="app-version-badge">v2.7.0</span>
+    <span class="app-version" id="app-version-badge">v2.8.0</span>
     <h1>🛠️ Painel Administrativo — Defesa & Análise Climática</h1>
     <p>Campos do Jordão + 7 Municípios Limítrofes (SP e MG) | Abalos Sísmicos Globais | Open-Meteo · USGS · IBGE</p>
 </header>
@@ -211,14 +211,14 @@
     <div class="card">
         <h2>Tabela de Dados</h2>
 
-        <!-- Painel de previsão no formato exato da imagem anexa -->
+        <!-- Painel de previsão — título explícito de Campos do Jordão -->
         <div class="forecast-panel" id="forecast-panel">
-            <div class="fp-title">📡 Previsão oficial (próximos 4 dias — fonte Open-Meteo)</div>
+            <div class="fp-title">📡 Previsão oficial — Campos do Jordão (próximos 4 dias · fonte Open-Meteo)</div>
             <div id="fp-rows">
                 <div class="fp-row"><span class="fp-date">—</span><span class="fp-temp">Carregando...</span><span class="fp-rain"></span><span class="fp-uv"></span></div>
             </div>
             <div class="fp-note">
-                O INPE/CPTEC não permite requisições diretas do navegador (bloqueio CORS). A previsão abaixo usa os modelos do Open-Meteo (DWD ICON / NOAA GFS / ECMWF IFS), que são a mesma base de dados horários.
+                O INPE/CPTEC não permite requisições diretas do navegador (bloqueio CORS). A previsão acima usa os modelos do Open-Meteo (DWD ICON / NOAA GFS / ECMWF IFS), que são a mesma base de dados horários.
             </div>
         </div>
 
@@ -264,7 +264,7 @@
     <!-- 4. TABELA LIMÍTROFES -->
     <div class="card">
         <h2>Municípios Limítrofes Monitorados</h2>
-        <p class="subtitle-sm">Lista completa: <strong>Brazópolis (MG), Piranguçu (MG), Wenceslau Braz (MG), Guaratinguetá (SP), Pindamonhangaba (SP), Santo Antônio do Pinhal (SP) e São Bento do Sapucaí (SP)</strong>. Ordenado por 5 dias decrescente.</p>
+        <p class="subtitle-sm">Lista completa: <strong>Brazópolis (MG), Piranguçu (MG), Wenceslau Braz (MG), Guaratinguetá (SP), Pindamonhangaba (SP), Santo Antônio do Pinhal (SP) e São Bento do Sapucaí (SP)</strong> + Campos do Jordão. Ordenado por 5 dias decrescente.</p>
         <div class="table-container" style="max-height:440px;">
             <table>
                 <thead>
@@ -290,7 +290,7 @@
         <div class="charts-stack">
 
             <div class="chart-box">
-                <h4>1. Barras — Chuva 5 dias por município limítrofe (mm)</h4>
+                <h4>1. Barras — Chuva 5 dias por município (Campos do Jordão + 7 limítrofes)</h4>
                 <div class="chart-canvas-wrap"><canvas id="chart-bars"></canvas></div>
             </div>
 
@@ -321,7 +321,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const APP_VERSION = "2.7.0";
+const APP_VERSION = "2.8.0";
 const APP_RELEASE_DATE = "2026-12-17";
 document.title = `Painel Administrativo v${APP_VERSION} — Monitoramento Campos do Jordão`;
 const badge = document.getElementById('app-version-badge');
@@ -394,7 +394,6 @@ function atualizarAguaSVG_Admin(rainMm) {
     }
 }
 
-// Previsão formatada exatamente como na imagem: Data | Temp | Chuva | IUV
 async function carregarPrevisaoAdmin() {
     const container = document.getElementById('fp-rows');
     try {
@@ -468,7 +467,6 @@ async function carregarMalha(m) {
             }).addTo(mapRegional);
 
             layer.bindPopup(`<b>${m.name} (${m.uf})</b><br>${isCampos ? 'Sede do monitoramento' : 'Limítrofe de Campos do Jordão'}`);
-            // Sem bindTooltip permanente! Apenas popup e hover não-intrusivo
             layer.on('mouseover', function() { this.openPopup(); });
             layer.on('mouseout', function() { this.closePopup(); });
 
@@ -503,7 +501,7 @@ function initCharts() {
 
     chartBars = new Chart(document.getElementById('chart-bars'), {
         type: 'bar',
-        data: { labels: [], datasets: [{ label: 'Chuva 5 dias (mm)', data: [], backgroundColor: [], borderRadius: 6 }] },
+        data: { labels: [], datasets: [{ label: 'Chuva 5 dias (mm)', data: [], backgroundColor: [], borderColor: [], borderWidth: [], borderRadius: 6 }] },
         options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -719,10 +717,19 @@ async function carregarTudo() {
         });
         document.getElementById('tabela-vizinhos').innerHTML = vizRows;
 
-        const vizinhosOrdenados = resultadosOrdenados.filter(r => r.mun.ibge !== CAMPOS.ibge);
-        chartBars.data.labels = vizinhosOrdenados.map(r => `${r.mun.name} (${r.mun.uf})`);
-        chartBars.data.datasets[0].data = vizinhosOrdenados.map(r => +r.rain5d.toFixed(1));
-        chartBars.data.datasets[0].backgroundColor = vizinhosOrdenados.map(r => corRisco(r.risk72));
+        // GRÁFICO DE BARRAS: AGORA COM TODOS OS 8 MUNICÍPIOS (INCLUINDO CAMPOS DO JORDÃO)
+        // Destaque de borda para Campos do Jordão para diferenciar da sede
+        chartBars.data.labels = resultadosOrdenados.map(r =>
+            (r.mun.ibge === CAMPOS.ibge ? '📍 ' : '') + `${r.mun.name} (${r.mun.uf})`
+        );
+        chartBars.data.datasets[0].data = resultadosOrdenados.map(r => +r.rain5d.toFixed(1));
+        chartBars.data.datasets[0].backgroundColor = resultadosOrdenados.map(r => corRisco(r.risk72));
+        chartBars.data.datasets[0].borderColor = resultadosOrdenados.map(r =>
+            r.mun.ibge === CAMPOS.ibge ? '#14532d' : 'transparent'
+        );
+        chartBars.data.datasets[0].borderWidth = resultadosOrdenados.map(r =>
+            r.mun.ibge === CAMPOS.ibge ? 2.5 : 0
+        );
         chartBars.update();
 
         if (camposRes && camposRes.hourly) {
