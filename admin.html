@@ -472,4 +472,307 @@ function initCharts() {
         data: { labels: [], datasets: [{ label: 'Chuva 5 dias (mm)', data: [], backgroundColor: [], borderRadius: 6 }] },
         options: {
             responsive: true,
-            maintain
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.y.toFixed(1)} mm` } }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        maxRotation: 35,
+                        minRotation: 0,
+                        autoSkip: false,
+                        font: { size: 11 }
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: 'Chuva acumulada (mm)' },
+                    ticks: { font: { size: 11 } }
+                }
+            }
+        }
+    });
+
+    chartTemp = new Chart(document.getElementById('chart-temp'), {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Temperatura (°C)', data: [], borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', tension: 0.3, fill: true, pointRadius: 2.5 }] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { maxRotation: 35, autoSkip: true, maxTicksLimit: 12, font: { size: 11 } } },
+                y: { title: { display: true, text: 'Temperatura (°C)' }, ticks: { font: { size: 11 } } }
+            }
+        }
+    });
+
+    // Mapa sísmico global
+    mapQuakes = L.map('map-quakes', {
+        worldCopyJump: true,
+        minZoom: 2,
+        maxZoom: 10
+    }).setView([10, 0], 2);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; OpenStreetMap · Dados: USGS'
+    }).addTo(mapQuakes);
+
+    const WorldReset = L.Control.extend({
+        options: { position: 'topleft' },
+        onAdd: function() {
+            const btn = L.DomUtil.create('button');
+            btn.innerHTML = '🌍';
+            btn.title = 'Voltar à visão mundial';
+            btn.style.cssText = 'background:#fff;border:2px solid rgba(0,0,0,0.2);border-radius:4px;width:30px;height:30px;cursor:pointer;font-size:16px;';
+            L.DomEvent.on(btn, 'click', function(e) {
+                L.DomEvent.stopPropagation(e);
+                mapQuakes.setView([10, 0], 2);
+            });
+            return btn;
+        }
+    });
+    mapQuakes.addControl(new WorldReset());
+
+    quakeMarkersLayer = L.layerGroup().addTo(mapQuakes);
+}
+
+// ============ CARREGAMENTO PRINCIPAL ============
+async function carregarTudo() {
+    const btn = document.getElementById('btn-update-main');
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Carregando...';
+
+    carregarPrevisaoAdmin();
+
+    try {
+        const lats = TODOS_MUNICIPIOS.map(m => m.lat).join(',');
+        const lons = TODOS_MUNICIPIOS.map(m => m.lng).join(',');
+        // forecast_days=0 → apenas os 5 dias passados reais, sem dados futuros
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation,temperature_2m,wind_speed_10m,uv_index&current=temperature_2m,wind_speed_10m,precipitation&past_days=5&forecast_days=0&timezone=auto`;
+
+        const meteoRes = await fetch(url);
+        const meteoData = await meteoRes.json();
+        const meteoList = Array.isArray(meteoData) ? meteoData : [meteoData];
+
+        let quakes = [];
+        try {
+            const usgsRes = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson');
+            const usgsData = await usgsRes.json();
+            quakes = usgsData.features || [];
+        } catch (e) { console.warn("USGS indisponível:", e); }
+
+        const resultados = [];
+        let maxRain5d = 0, maxOrigem = '—';
+
+        meteoList.forEach((res, idx) => {
+            const mun = TODOS_MUNICIPIOS[idx];
+            if (!mun || !res.hourly) return;
+            const h = res.hourly;
+
+            const soma = (endIdx, horas) => {
+                let s = 0;
+                const start = Math.max(0, endIdx - horas + 1);
+                for (let k = start; k <= endIdx; k++) s += (h.precipitation[k] || 0);
+                return s;
+            };
+            const lastIdx = h.time.length - 1;
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            let rainHoje = 0;
+            h.time.forEach((t, i) => {
+                if (t.startsWith(todayStr)) rainHoje += (h.precipitation[i] || 0);
+            });
+
+            const rain5d = soma(lastIdx, 120);
+            const rain72 = soma(lastIdx, 72);
+            const rainAgora = res.current?.precipitation ?? 0;
+            const risk72 = classificarRisco(rain72);
+
+            if (rain5d > maxRain5d) { maxRain5d = rain5d; maxOrigem = mun.name; }
+
+            resultados.push({
+                mun, rain5d, rain72, rainHoje, rainAgora, risk72,
+                temp: res.current?.temperature_2m,
+                wind: res.current?.wind_speed_10m,
+                hourly: h
+            });
+
+            if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
+            marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
+                radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
+                fillColor: corRisco(risk72),
+                color: '#fff', weight: 2, fillOpacity: 0.9
+            }).addTo(mapRegional).bindPopup(
+                `<b>${mun.name}</b><br>Chuva 5d: ${rain5d.toFixed(1)} mm<br>Chuva 72h: ${rain72.toFixed(1)} mm<br>Hoje: ${rainHoje.toFixed(1)} mm<br>Risco: ${risk72.toUpperCase()}`
+            );
+        });
+
+        // Medidor
+        atualizarAguaSVG_Admin(maxRain5d);
+        document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1).replace('.', ',') + ' mm';
+        document.getElementById('gauge-origin').innerText = 'Maior acumulado: ' + maxOrigem;
+        const caixas = maxRain5d / MM_PER_CAIXA;
+        document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
+
+        // Tabela admin
+        let adminRows = '';
+        adminRows += `
+            <tr class="row-2000">
+                <td>31/12/1999 – 04/01/2000<br><small>5 dias</small></td>
+                <td class="col-inst">—</td>
+                <td class="col-acum">—</td>
+                <td class="col-acum">—</td>
+                <td class="col-acum">453,2 mm</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>Incidente histórico — Bairro do Britador</td>
+            </tr>
+        `;
+
+        quakes.slice(0, 6).forEach(q => {
+            const p = q.properties, c = q.geometry.coordinates;
+            const dt = new Date(p.time).toLocaleString('pt-BR');
+            adminRows += `
+                <tr class="row-quake">
+                    <td>${dt}</td>
+                    <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                    <td>🌍 M${p.mag?.toFixed(1)} — ${p.place} (prof. ${c[2]}km)</td>
+                </tr>
+            `;
+        });
+
+        const camposRes = meteoList[0];
+        if (camposRes && camposRes.hourly) {
+            const h = camposRes.hourly;
+            const soma = (endIdx, horas) => {
+                let s = 0;
+                const start = Math.max(0, endIdx - horas + 1);
+                for (let k = start; k <= endIdx; k++) s += (h.precipitation[k] || 0);
+                return s;
+            };
+            for (let i = h.time.length - 1; i >= Math.max(0, h.time.length - 48); i -= 12) {
+                const dt = new Date(h.time[i]);
+                const isToday = dt.toDateString() === new Date().toDateString();
+                const cls = isToday ? 'row-current' : '';
+                adminRows += `
+                    <tr class="${cls}">
+                        <td>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}<br><small>medição horária</small></td>
+                        <td class="col-inst">${(h.precipitation[i] || 0).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 24).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 72).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 120).toFixed(1).replace('.', ',')} mm</td>
+                        <td>${(h.temperature_2m[i] || 0).toFixed(1).replace('.', ',')} °C</td>
+                        <td>${(h.wind_speed_10m[i] || 0).toFixed(1).replace('.', ',')} km/h</td>
+                        <td>${(h.uv_index?.[i] ?? '—')}</td>
+                        <td>—</td>
+                    </tr>
+                `;
+            }
+        }
+        document.getElementById('tabela-admin').innerHTML = adminRows;
+
+        // Tabela vizinhos
+        let vizRows = '';
+        resultados.forEach(r => {
+            const isCampos = r.mun.ibge === CAMPOS.ibge;
+            vizRows += `
+                <tr ${isCampos ? 'style="font-weight:bold; background:#f0fdf4;"' : ''}>
+                    <td>${isCampos ? '📍 ' : ''}${r.mun.name}</td>
+                    <td class="col-inst">${r.rainAgora.toFixed(1).replace('.', ',')}</td>
+                    <td>${(r.wind ?? 0).toFixed(1).replace('.', ',')}</td>
+                    <td class="col-acum">${r.rainHoje.toFixed(1).replace('.', ',')}</td>
+                    <td class="col-acum">${r.rain72.toFixed(1).replace('.', ',')}</td>
+                    <td class="col-acum">${r.rain5d.toFixed(1).replace('.', ',')}</td>
+                    <td>${badgeRisco(r.risk72)}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('tabela-vizinhos').innerHTML = vizRows;
+
+        // Gráfico barras
+        chartBars.data.labels = resultados.map(r => r.mun.name);
+        chartBars.data.datasets[0].data = resultados.map(r => +r.rain5d.toFixed(1));
+        chartBars.data.datasets[0].backgroundColor = resultados.map(r => corRisco(r.risk72));
+        chartBars.update();
+
+        // Gráfico temperatura
+        if (camposRes && camposRes.hourly) {
+            const h = camposRes.hourly;
+            const startIdx = Math.max(0, h.time.length - 48);
+            const labels = [], temps = [];
+            for (let i = startIdx; i < h.time.length; i += 3) {
+                const dt = new Date(h.time[i]);
+                labels.push(dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}));
+                temps.push(+((h.temperature_2m[i] || 0).toFixed(1)));
+            }
+            chartTemp.data.labels = labels;
+            chartTemp.data.datasets[0].data = temps;
+            chartTemp.update();
+        }
+
+        // Mapa sísmico
+        if (quakeMarkersLayer) quakeMarkersLayer.clearLayers();
+
+        function corMag(mag) {
+            if (mag >= 7.0) return '#1a1a2e';
+            if (mag >= 6.0) return '#6c3483';
+            if (mag >= 5.0) return '#c0392b';
+            if (mag >= 4.0) return '#f39c12';
+            return '#27ae60';
+        }
+
+        quakes.forEach(q => {
+            const p = q.properties;
+            const c = q.geometry.coordinates;
+            if (c[0] == null || c[1] == null) return;
+            const mag = p.mag || 0;
+            const cor = corMag(mag);
+            const raio = Math.max(4, mag * 2.2);
+            const dt = new Date(p.time).toLocaleString('pt-BR');
+            const tsunami = p.tsunami === 1 ? '⚠️ Alerta de tsunami ativo<br>' : '';
+
+            if (mag >= 6.0) {
+                L.circleMarker([c[1], c[0]], {
+                    radius: raio + 6,
+                    color: cor,
+                    weight: 2,
+                    fillOpacity: 0,
+                    opacity: 0.6
+                }).addTo(quakeMarkersLayer);
+            }
+
+            L.circleMarker([c[1], c[0]], {
+                radius: raio,
+                fillColor: cor,
+                color: '#fff',
+                weight: 1.5,
+                fillOpacity: 0.85
+            }).addTo(quakeMarkersLayer).bindPopup(
+                `<b>M ${mag.toFixed(1)} — ${p.place}</b><br>` +
+                `🕒 ${dt}<br>` +
+                `📏 Profundidade: ${c[2]} km<br>` +
+                `${tsunami}` +
+                `<a href="${p.url}" target="_blank" rel="noopener">Ver detalhes na USGS ↗</a>`
+            );
+        });
+
+    } catch (err) {
+        console.error("Erro no painel admin:", err);
+        alert("Erro ao carregar dados. Verifique a conexão ou tente novamente.");
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🔄 Atualizar Tudo';
+    }
+}
+
+document.getElementById('pwd').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') tentarLogin();
+});
+</script>
+</body>
+</html>
