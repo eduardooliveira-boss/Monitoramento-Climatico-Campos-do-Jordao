@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo v3.0.0 — Monitoramento Campos do Jordão</title>
+    <title>Painel Administrativo v3.1.0 — Monitoramento Campos do Jordão</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -122,7 +122,7 @@
 <div id="admin-content" style="display:none;">
 
 <header>
-    <span class="app-version" id="app-version-badge">v3.0.0</span>
+    <span class="app-version" id="app-version-badge">v3.1.0</span>
     <h1>🛠️ Painel Administrativo — Defesa & Análise Climática</h1>
     <p>Campos do Jordão + Limítrofes + Cidades-Chave (SP e MG) | Abalos Sísmicos Globais | Open-Meteo · USGS · IBGE</p>
 </header>
@@ -266,7 +266,7 @@
         <h2>Municípios Monitorados</h2>
         <p class="subtitle-sm">
             <strong>Limítrofes:</strong> Brazópolis (MG), Piranguçu (MG), Wenceslau Braz (MG), Guaratinguetá (SP), Pindamonhangaba (SP), Santo Antônio do Pinhal (SP) e São Bento do Sapucaí (SP).
-            <strong>Chave SP:</strong> Taubaté, São José dos Campos, Aparecida, Caçapava, São Paulo - Capital e Monte Verde.
+            <strong>Chave SP:</strong> Taubaté, São José dos Campos, Aparecida, Caçapava e Monte Verde.
             <strong>Mineiros:</strong> Itajubá, Paraisópolis, Brazópolis e São Lourenço.
             Ordenado por 5 dias decrescente.
         </p>
@@ -327,7 +327,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const APP_VERSION = "3.0.0";
+const APP_VERSION = "3.1.0";
 const APP_RELEASE_DATE = "2026-12-17";
 document.title = `Painel Administrativo v${APP_VERSION} — Monitoramento Campos do Jordão`;
 const badge = document.getElementById('app-version-badge');
@@ -346,7 +346,7 @@ function tentarLogin() {
     }
 }
 
-// ============ GEOGRAFIA COMPLETA (v3.0.0) ============
+// ============ GEOGRAFIA (v3.1.0 — SEM São Paulo - Capital) ============
 const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700, tipo: "sede" };
 
 const VIZINHOS = [
@@ -359,12 +359,11 @@ const VIZINHOS = [
     { name: "Santo Antônio do Pinhal", uf: "SP", lat: -22.8270, lng: -45.6630, ibge: 3548203, tipo: "limitrofe" },
     { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609, tipo: "limitrofe" },
 
-    // Cidades-chave SP
+    // Cidades-chave SP (sem São Paulo - Capital)
     { name: "Taubaté",                 uf: "SP", lat: -23.0260, lng: -45.5550, ibge: 3554102, tipo: "chave" },
     { name: "São José dos Campos",     uf: "SP", lat: -23.1896, lng: -45.8841, ibge: 3549904, tipo: "chave" },
     { name: "Aparecida",               uf: "SP", lat: -22.8470, lng: -45.2280, ibge: 3502507, tipo: "chave" },
     { name: "Caçapava",                uf: "SP", lat: -23.1000, lng: -45.7070, ibge: 3508504, tipo: "chave" },
-    { name: "São Paulo - Capital",     uf: "SP", lat: -23.5505, lng: -46.6333, ibge: 3550308, tipo: "chave" },
     { name: "Monte Verde",             uf: "SP", lat: -22.8600, lng: -46.0400, ibge: 3110509, tipo: "chave" },
 
     // Mineiros chave (Brazópolis já está como limítrofe)
@@ -757,7 +756,7 @@ async function carregarTudo() {
         }
         document.getElementById('tabela-admin').innerHTML = adminRows;
 
-        // Tabela de municípios monitorados (todos os 17)
+        // Tabela de municípios monitorados (todos os 16)
         const resultadosOrdenados = [...resultados].sort((a, b) => b.rain5d - a.rain5d);
         let vizRows = '';
         resultadosOrdenados.forEach((r, pos) => {
@@ -778,7 +777,7 @@ async function carregarTudo() {
         });
         document.getElementById('tabela-vizinhos').innerHTML = vizRows;
 
-        // Gráfico de barras: TODOS os municípios da tabela (17), ordenados por 5 dias
+        // Gráfico de barras: TODOS os municípios da tabela (16), ordenados por 5 dias
         chartBars.data.labels = resultadosOrdenados.map(r =>
             (r.mun.ibge === CAMPOS.ibge ? '📍 ' : '') + `${r.mun.name} (${r.mun.uf})`
         );
