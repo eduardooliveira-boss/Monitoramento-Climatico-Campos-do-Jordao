@@ -17,7 +17,6 @@
         .card h2 { font-size:1.05em; color:var(--primary); margin-top:0; margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
         .subtitle-sm { font-size:0.76em; color:#64748b; margin:-6px 0 10px 0; line-height:1.4; }
 
-        /* ===== MEDIDOR EM SVG ===== */
         .gauge-container { display:flex; flex-direction:column; align-items:center; justify-content:space-between; flex:1; }
         .gauge-stage { position:relative; width:100%; max-width:340px; margin:0 auto; }
         .gauge-svg { width:100%; height:auto; display:block; overflow:visible; }
@@ -38,14 +37,12 @@
         .gauge-readout .sub { font-size:0.78em; color:#64748b; margin-top:4px; }
         .gauge-readout .eqv { font-size:0.8em; color:#b45309; font-weight:700; margin-top:4px; }
 
-        /* Painel INPE */
         .inpe-panel { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:0.82em; }
         .inpe-panel .title { font-weight:700; color:#166534; margin-bottom:6px; }
         .inpe-panel .row { display:flex; justify-content:space-between; border-bottom:1px solid #e2e8f0; padding:3px 0; }
         .inpe-panel .row:last-child { border-bottom:none; }
         .inpe-panel .source-note { font-size:0.85em; color:#64748b; margin-top:8px; border-top:1px dashed #86efac; padding-top:6px; line-height:1.4; }
 
-        /* Tabela */
         .table-container { overflow:auto; max-height:380px; border:1px solid var(--border); border-radius:8px; }
         table { width:100%; border-collapse:collapse; font-size:0.82em; }
         th { background:#e2e8f0; color:var(--text); position:sticky; top:0; padding:9px 8px; text-align:left; z-index:10; font-weight:700; font-size:0.9em; line-height:1.2; }
@@ -81,7 +78,6 @@
 
 <div class="dashboard-grid">
 
-    <!-- 1. MEDIDOR PRISMA 3D -->
     <div class="card">
         <h2>Medidor Ilustrativo</h2>
         <p class="subtitle-sm">Prisma 3D com água em volume interno. Cada 100 mm = 1 caixa d'água (1.000 L em 10 m²).</p>
@@ -116,7 +112,6 @@
                         <clipPath id="clipSide"><polygon points="190,80 260,40 260,300 190,340"/></clipPath>
                     </defs>
 
-                    <!-- ÁGUA -->
                     <g clip-path="url(#clipFront)">
                         <rect id="water-front" x="40" y="340" width="150" height="0" fill="url(#waterFront)" opacity="0.9"/>
                     </g>
@@ -125,11 +120,9 @@
                     </g>
                     <polygon id="water-surface" points="40,340 190,340 260,300 110,300" fill="url(#waterSurface)" opacity="0"/>
 
-                    <!-- VIDRO -->
                     <polygon points="40,80 190,80 190,340 40,340" fill="url(#glassReflect)" stroke="none"/>
                     <polygon points="190,80 260,40 260,300 190,340" fill="rgba(15,23,42,0.12)" stroke="none"/>
 
-                    <!-- MARCAÇÕES -->
                     <g stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4">
                         <line x1="40" y1="275" x2="190" y2="275"/>
                         <line x1="40" y1="210" x2="190" y2="210"/>
@@ -147,14 +140,12 @@
                         <text x="219" y="84" text-anchor="middle">400 mm</text>
                     </g>
 
-                    <!-- ARESTAS OCULTAS -->
                     <g stroke="#4d7c5f" stroke-width="2" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="0.8">
                         <line x1="110" y1="40" x2="110" y2="300"/>
                         <line x1="110" y1="300" x2="260" y2="300"/>
                         <line x1="40" y1="340" x2="110" y2="300"/>
                     </g>
 
-                    <!-- ARESTAS VISÍVEIS -->
                     <g stroke="#14532d" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
                         <polyline points="40,80 190,80 190,340 40,340 40,80"/>
                         <polyline points="190,80 260,40 260,300 190,340"/>
@@ -165,29 +156,27 @@
 
             <div class="gauge-readout">
                 <div class="big" id="gauge-value">— mm</div>
-                <div class="sub">Acumulado em 5 dias (dado real)</div>
+                <div class="sub">Acumulado em 5 dias (dado real passado)</div>
                 <div class="eqv" id="gauge-equiv">= — caixas d'água</div>
             </div>
 
-            <button class="btn" onclick="carregarDados(); carregarINPE()" id="btn-update-gauge">🔄 Atualizar</button>
+            <button class="btn" onclick="carregarDados()" id="btn-update-gauge">🔄 Atualizar</button>
         </div>
     </div>
 
-    <!-- 2. TABELA + INPE -->
     <div class="card">
         <h2>Tabela de Dados</h2>
 
-        <!-- Painel INPE -->
         <div class="inpe-panel">
-            <div class="title">📡 Previsão oficial INPE/CPTEC (Campos do Jordão)</div>
-            <div id="inpe-content" style="color:#475569;">Carregando dados do INPE...</div>
+            <div class="title">📡 Previsão oficial (próximos 4 dias — fonte Open-Meteo)</div>
+            <div id="inpe-content" style="color:#475569;">Carregando previsão...</div>
             <div class="source-note">
-                Fonte dos dados horários (chuva/temperatura/vento): <strong>Open-Meteo</strong> — integra modelos do DWD (ICON), NOAA (GFS), ECMWF (IFS) e outros serviços meteorológicos nacionais.
+                O INPE/CPTEC não permite requisições diretas do navegador (bloqueio CORS). A previsão abaixo usa os modelos do Open-Meteo (DWD ICON / NOAA GFS / ECMWF IFS), que são a mesma base de dados horários.
             </div>
         </div>
 
         <div class="source-line">
-            📊 Fonte: <strong>Open-Meteo</strong> (modelos DWD ICON / NOAA GFS / ECMWF IFS) · Dados horários reais dos últimos 5 dias
+            📊 Fonte dos dados horários: <strong>Open-Meteo</strong> (modelos DWD ICON / NOAA GFS / ECMWF IFS) · Dados reais dos últimos 5 dias (sem previsão)
         </div>
 
         <p class="subtitle-sm">Cada linha mostra a <strong>chuva no instante</strong> (mm/h) e os <strong>acumulados reais</strong> em 24h, 72h e 5 dias até aquele momento. A linha de 2000 é o evento histórico.</p>
@@ -210,19 +199,17 @@
         <button class="btn" onclick="carregarDados()" id="btn-update-table">🔄 Atualizar Dados</button>
     </div>
 
-    <!-- 3. MAPA -->
     <div class="card">
         <h2>Mapa de Campos</h2>
         <div id="map"></div>
     </div>
 
-    <!-- 4. HISTÓRICO -->
     <div class="card">
         <h2>Memória: O Incidente de 2000</h2>
         <div class="history-text">
             <h3>⚠️ A Tragédia da Virada do Milênio</h3>
-            <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
-            <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em vítimas e milhares de desabrigados.</p>
+            <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão [citation:20][citation:26].</p>
+            <p>Esse volume ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em 8 a 10 vítimas fatais e 1.840 desabrigados [citation:20][citation:26].</p>
             <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Acesse as fontes oficiais:</em></p>
             <div class="links-box">
                 <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
@@ -248,19 +235,16 @@ fetch('https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3509700?formato
 
 let marcadorCampos = null;
 
-// Atualiza a água no prisma SVG
 function atualizarAguaSVG(rainMm) {
     const frac = Math.max(0, Math.min(1, rainMm / MAX_GAUGE_MM));
     const h = 260 * frac;
     const yF = 340 - h;
     const yB = 300 - h;
 
-    const wf = document.getElementById('water-front');
-    wf.setAttribute('y', yF);
-    wf.setAttribute('height', h);
+    document.getElementById('water-front').setAttribute('y', yF);
+    document.getElementById('water-front').setAttribute('height', h);
 
-    const ws = document.getElementById('water-side');
-    ws.setAttribute('points', `190,${yF} 260,${yB} 260,300 190,340`);
+    document.getElementById('water-side').setAttribute('points', `190,${yF} 260,${yB} 260,300 190,340`);
 
     const surf = document.getElementById('water-surface');
     if (h > 0.5) {
@@ -271,50 +255,29 @@ function atualizarAguaSVG(rainMm) {
     }
 }
 
-// Busca a previsão oficial do INPE/CPTEC
-async function carregarINPE() {
+// Previsão dos próximos 4 dias via Open-Meteo (substitui o INPE bloqueado por CORS)
+async function carregarPrevisao() {
     const el = document.getElementById('inpe-content');
     try {
-        const listaRes = await fetch('https://servicos.cptec.inpe.br/XML/listaCidades?city=campos%20do%20jordao');
-        const listaXml = await listaRes.text();
-        const parser = new DOMParser();
-        const listaDoc = parser.parseFromString(listaXml, 'text/xml');
-        const cidades = listaDoc.querySelectorAll('cidade');
-        let idCampos = null;
-        cidades.forEach(c => {
-            const nome = c.querySelector('nome')?.textContent || '';
-            const uf = c.querySelector('uf')?.textContent || '';
-            if (nome.toLowerCase().includes('campos do jordão') && uf === 'SP') {
-                idCampos = c.querySelector('id')?.textContent;
-            }
-        });
-        if (!idCampos) { el.innerText = 'Localidade não encontrada no CPTEC.'; return; }
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max&forecast_days=4&timezone=auto`;
+        const data = await (await fetch(url)).json();
+        const d = data.daily;
+        if (!d || !d.time) { el.innerText = 'Previsão indisponível.'; return; }
 
-        const prevRes = await fetch(`https://servicos.cptec.inpe.br/XML/cidade/${idCampos}/previsao.xml`);
-        const prevXml = await prevRes.text();
-        const prevDoc = parser.parseFromString(prevXml, 'text/xml');
-        const atualizacao = prevDoc.querySelector('atualizacao')?.textContent || '—';
-        const previsoes = prevDoc.querySelectorAll('previsao');
-
-        let html = `<div style="font-size:0.78em; color:#64748b; margin-bottom:4px;">Atualizado em: ${atualizacao}</div>`;
-        const mapaTempo = { 'n':'Nublado', 'pn':'Parc. Nublado', 'np':'Nublado c/ Pancadas', 'pp':'Poss. Pancadas', 't':'Tempestade', 'cl':'Céu Claro', 'pcm':'Poss. Chuva Manhã', 'ppn':'Poss. Panc. Noite' };
-        previsoes.forEach(p => {
-            const dia = p.querySelector('dia')?.textContent || '';
-            const tempo = p.querySelector('tempo')?.textContent || '';
-            const max = p.querySelector('maxima')?.textContent || '';
-            const min = p.querySelector('minima')?.textContent || '';
-            const iuv = p.querySelector('iuv')?.textContent || '';
-            const tempoDesc = mapaTempo[tempo] || tempo;
+        let html = '';
+        for (let i = 0; i < d.time.length; i++) {
+            const dt = new Date(d.time[i] + 'T12:00:00');
+            const dia = dt.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
             html += `<div class="row">
                 <span>${dia}</span>
-                <span>${tempoDesc}</span>
-                <span>${min}° / ${max}°</span>
-                <span>IUV ${iuv}</span>
+                <span>${d.temperature_2m_min[i]}° / ${d.temperature_2m_max[i]}°</span>
+                <span>🌧️ ${d.precipitation_sum[i]} mm</span>
+                <span>IUV ${d.uv_index_max[i]}</span>
             </div>`;
-        });
+        }
         el.innerHTML = html;
     } catch (e) {
-        el.innerText = 'Não foi possível carregar a previsão do INPE.';
+        el.innerText = 'Previsão indisponível no momento.';
     }
 }
 
@@ -325,7 +288,8 @@ async function carregarDados() {
     btn1.disabled = true; btn2.disabled = true;
 
     try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&hourly=precipitation,temperature_2m,wind_speed_10m&past_days=5&timezone=auto`;
+        // forecast_days=0 → garante que o array tenha APENAS os 5 dias passados (sem futuro)
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&hourly=precipitation,temperature_2m,wind_speed_10m&past_days=5&forecast_days=0&timezone=auto`;
         const data = await (await fetch(url)).json();
         const { time: times, precipitation: rains, temperature_2m: temps, wind_speed_10m: winds } = data.hourly;
 
@@ -351,15 +315,19 @@ async function carregarDados() {
                 <td>—</td><td>—</td>
             </tr>`;
 
+        // Pega as últimas 48h do array (que agora são passado real), de 12h em 12h
         const linhas = [];
-        for (let i = lastIdx; i >= 0; i -= 12) linhas.push(i);
+        for (let i = lastIdx; i >= Math.max(0, lastIdx - 48); i -= 12) linhas.push(i);
+
+        const hojeStr = new Date().toLocaleDateString('pt-BR');
 
         linhas.forEach(i => {
             const dt = new Date(times[i]);
-            const cls = dt.toDateString() === new Date().toDateString() ? 'row-current' : '';
+            const dtStr = dt.toLocaleDateString('pt-BR');
+            const cls = dtStr === hojeStr ? 'row-current' : '';
             tableHTML += `
                 <tr class="${cls}">
-                    <td>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}<br><small>medição horária</small></td>
+                    <td>${dtStr} ${dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}<br><small>medição horária</small></td>
                     <td class="col-inst">${(rains[i]||0).toFixed(1).replace('.', ',')} mm</td>
                     <td class="col-acum">${somaJanela(i,24).toFixed(1).replace('.', ',')} mm</td>
                     <td class="col-acum">${somaJanela(i,72).toFixed(1).replace('.', ',')} mm</td>
@@ -371,7 +339,7 @@ async function carregarDados() {
 
         tableHTML += `
             <tr class="row-total">
-                <td>📊 TOTAL ATUAL<br><small>última leitura</small></td>
+                <td>📊 TOTAL ATUAL<br><small>última leitura real</small></td>
                 <td class="col-inst">${(rains[lastIdx]||0).toFixed(1).replace('.', ',')} mm</td>
                 <td class="col-acum">${somaJanela(lastIdx,24).toFixed(1).replace('.', ',')} mm</td>
                 <td class="col-acum">${somaJanela(lastIdx,72).toFixed(1).replace('.', ',')} mm</td>
@@ -395,7 +363,7 @@ async function carregarDados() {
     }
 }
 
-window.onload = () => { carregarDados(); carregarINPE(); };
+window.onload = () => { carregarDados(); carregarPrevisao(); };
 </script>
 </body>
 </html>
