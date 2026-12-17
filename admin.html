@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo v2.6.0 — Monitoramento Campos do Jordão</title>
+    <title>Painel Administrativo v2.7.0 — Monitoramento Campos do Jordão</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -31,6 +31,17 @@
         .gauge-readout .big { font-size:1.7em; font-weight:800; color:#0284c7; line-height:1; }
         .gauge-readout .sub { font-size:0.78em; color:#64748b; margin-top:4px; }
         .gauge-readout .eqv { font-size:0.8em; color:#b45309; font-weight:700; margin-top:4px; }
+
+        /* ===== PREVISÃO NO FORMATO DA IMAGEM ANEXA ===== */
+        .forecast-panel { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 14px; margin-bottom:10px; font-size:0.84em; color:#1f2937; }
+        .forecast-panel .fp-title { font-weight:700; color:#166534; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+        .forecast-panel .fp-row { display:grid; grid-template-columns: 70px 1fr 1fr 1fr; align-items:center; padding:4px 0; border-bottom:1px solid rgba(22,101,52,0.10); }
+        .forecast-panel .fp-row:last-of-type { border-bottom:none; }
+        .forecast-panel .fp-date { font-weight:700; color:#111827; }
+        .forecast-panel .fp-temp { color:#374151; }
+        .forecast-panel .fp-rain { color:#374151; }
+        .forecast-panel .fp-uv { color:#374151; text-align:right; }
+        .forecast-panel .fp-note { font-size:0.86em; color:#64748b; margin-top:8px; border-top:1px dashed #86efac; padding-top:6px; line-height:1.4; }
 
         .table-container { overflow:auto; max-height:420px; border:1px solid var(--border); border-radius:8px; }
         table { width:100%; border-collapse:collapse; font-size:0.82em; }
@@ -89,6 +100,8 @@
             .app-version { position:static; display:inline-block; margin-bottom:8px; }
             .chart-canvas-wrap { height:320px; }
             .chart-canvas-wrap.map-wrap { height:380px; }
+            .forecast-panel .fp-row { grid-template-columns: 56px 1fr 1fr; }
+            .forecast-panel .fp-uv { display:none; }
         }
     </style>
 </head>
@@ -108,7 +121,7 @@
 <div id="admin-content" style="display:none;">
 
 <header>
-    <span class="app-version" id="app-version-badge">v2.6.0</span>
+    <span class="app-version" id="app-version-badge">v2.7.0</span>
     <h1>🛠️ Painel Administrativo — Defesa & Análise Climática</h1>
     <p>Campos do Jordão + 7 Municípios Limítrofes (SP e MG) | Abalos Sísmicos Globais | Open-Meteo · USGS · IBGE</p>
 </header>
@@ -197,16 +210,23 @@
     <!-- 2. TABELA ADMIN -->
     <div class="card">
         <h2>Tabela de Dados</h2>
-        <div class="source-note">
-            📊 Fontes: <strong>Open-Meteo</strong> (chuva/temperatura/vento/UV horários dos últimos 5 dias — sem previsão no histórico) · <strong>USGS</strong> (abalos sísmicos globais)
+
+        <!-- Painel de previsão no formato exato da imagem anexa -->
+        <div class="forecast-panel" id="forecast-panel">
+            <div class="fp-title">📡 Previsão oficial (próximos 4 dias — fonte Open-Meteo)</div>
+            <div id="fp-rows">
+                <div class="fp-row"><span class="fp-date">—</span><span class="fp-temp">Carregando...</span><span class="fp-rain"></span><span class="fp-uv"></span></div>
+            </div>
+            <div class="fp-note">
+                O INPE/CPTEC não permite requisições diretas do navegador (bloqueio CORS). A previsão abaixo usa os modelos do Open-Meteo (DWD ICON / NOAA GFS / ECMWF IFS), que são a mesma base de dados horários.
+            </div>
         </div>
 
-        <div id="inpe-admin-panel" style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.8em;">
-            <strong style="color:#166534;">📡 Previsão próximos 4 dias (Open-Meteo):</strong>
-            <span id="inpe-admin-content" style="color:#475569;">carregando...</span>
+        <div class="source-line" style="font-size:0.76em; color:#64748b; margin-bottom:6px; line-height:1.4;">
+            📊 Fonte dos dados horários: <strong>Open-Meteo</strong> (modelos DWD ICON / NOAA GFS / ECMWF IFS) · Dados reais dos últimos 5 dias (sem previsão)<br>
+            Cada linha mostra a <strong>chuva no instante</strong> (mm/h) e os <strong>acumulados reais</strong> em 24h, 72h e 5 dias até aquele momento. A linha de 2000 é o evento histórico.
         </div>
 
-        <p class="subtitle-sm">Linha de 2000 (incidente) + dados horários reais de Campos do Jordão (instante, 24h, 72h, 5 dias, UV) e coluna própria de <strong>Abalos Sísmicos</strong> com magnitude em destaque.</p>
         <div class="table-container">
             <table>
                 <thead>
@@ -230,7 +250,7 @@
     <!-- 3. MAPA REGIONAL -->
     <div class="card">
         <h2>Mapa Regional — Municípios Limítrofes</h2>
-        <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
+        <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE. Passe o mouse ou clique para ver o nome.</p>
         <div id="map-regional"></div>
         <div class="map-legend">
             <span class="lg-baixo">&lt; 50mm</span>
@@ -301,7 +321,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const APP_VERSION = "2.6.0";
+const APP_VERSION = "2.7.0";
 const APP_RELEASE_DATE = "2026-12-17";
 document.title = `Painel Administrativo v${APP_VERSION} — Monitoramento Campos do Jordão`;
 const badge = document.getElementById('app-version-badge');
@@ -321,7 +341,6 @@ function tentarLogin() {
 }
 
 // ============ GEOGRAFIA: CAMPOS + 7 MUNICÍPIOS LIMÍTROFES ============
-// Código IBGE correto de São Bento do Sapucaí: 3548609
 const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700 };
 
 const VIZINHOS = [
@@ -375,22 +394,33 @@ function atualizarAguaSVG_Admin(rainMm) {
     }
 }
 
+// Previsão formatada exatamente como na imagem: Data | Temp | Chuva | IUV
 async function carregarPrevisaoAdmin() {
-    const el = document.getElementById('inpe-admin-content');
+    const container = document.getElementById('fp-rows');
     try {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${CAMPOS.lat}&longitude=${CAMPOS.lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max&forecast_days=4&timezone=auto`;
         const data = await (await fetch(url)).json();
         const d = data.daily;
-        if (!d || !d.time) { el.innerText = 'indisponível.'; return; }
-        const parts = [];
+        if (!d || !d.time) {
+            container.innerHTML = `<div class="fp-row"><span class="fp-date">—</span><span class="fp-temp">Indisponível</span><span class="fp-rain"></span><span class="fp-uv"></span></div>`;
+            return;
+        }
+        let html = '';
         for (let i = 0; i < d.time.length; i++) {
             const dt = new Date(d.time[i] + 'T12:00:00');
             const dia = dt.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
-            parts.push(`${dia}: ${d.temperature_2m_min[i]}°/${d.temperature_2m_max[i]}° · 🌧️${d.precipitation_sum[i]}mm · IUV ${d.uv_index_max[i]}`);
+            html += `
+                <div class="fp-row">
+                    <span class="fp-date">${dia}</span>
+                    <span class="fp-temp">${d.temperature_2m_min[i].toFixed(1).replace('.', ',')}° / ${d.temperature_2m_max[i].toFixed(1).replace('.', ',')}°</span>
+                    <span class="fp-rain">🌧️ ${d.precipitation_sum[i].toFixed(1).replace('.', ',')} mm</span>
+                    <span class="fp-uv">IUV ${d.uv_index_max[i].toFixed(2).replace('.', ',')}</span>
+                </div>
+            `;
         }
-        el.innerText = parts.join('  |  ');
+        container.innerHTML = html;
     } catch (e) {
-        el.innerText = 'indisponível no momento.';
+        container.innerHTML = `<div class="fp-row"><span class="fp-date">—</span><span class="fp-temp">Indisponível</span><span class="fp-rain"></span><span class="fp-uv"></span></div>`;
     }
 }
 
@@ -398,10 +428,8 @@ let mapRegional, marcadoresRegionais = {};
 let mapQuakes, quakeMarkersLayer;
 let chartBars, chartTemp;
 let painelIniciado = false;
-let camadasMunicipais = [];
 let boundsGrupo = L.latLngBounds([]);
 
-// Resolve código IBGE caso algum código venha inválido, consultando lista oficial
 async function resolverIBGE(m) {
     if (m.ibge) return m.ibge;
     try {
@@ -440,9 +468,10 @@ async function carregarMalha(m) {
             }).addTo(mapRegional);
 
             layer.bindPopup(`<b>${m.name} (${m.uf})</b><br>${isCampos ? 'Sede do monitoramento' : 'Limítrofe de Campos do Jordão'}`);
-            layer.bindTooltip(m.name, { permanent: true, direction: 'center', className: 'mun-label' });
+            // Sem bindTooltip permanente! Apenas popup e hover não-intrusivo
+            layer.on('mouseover', function() { this.openPopup(); });
+            layer.on('mouseout', function() { this.closePopup(); });
 
-            camadasMunicipais.push(layer);
             if (layer.getBounds) boundsGrupo.extend(layer.getBounds());
             return;
         } catch (e) { /* tenta próximo */ }
@@ -458,10 +487,9 @@ function iniciarPainel() {
         maxZoom: 18, attribution: '&copy; OpenStreetMap · Malhas: IBGE'
     }).addTo(mapRegional);
 
-    // Carrega malhas de todos os municípios e depois enquadra o mapa no conjunto completo
     Promise.all(TODOS_MUNICIPIOS.map(m => carregarMalha(m))).then(() => {
         if (boundsGrupo.isValid()) {
-            mapRegional.fitBounds(boundsGrupo.pad(0.12));
+            mapRegional.fitBounds(boundsGrupo.pad(0.10));
         }
     });
 
