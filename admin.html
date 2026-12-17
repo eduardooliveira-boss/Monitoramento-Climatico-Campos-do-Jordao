@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo v2.8.0 — Monitoramento Campos do Jordão</title>
+    <title>Painel Administrativo v2.9.0 — Monitoramento Campos do Jordão</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -32,7 +32,6 @@
         .gauge-readout .sub { font-size:0.78em; color:#64748b; margin-top:4px; }
         .gauge-readout .eqv { font-size:0.8em; color:#b45309; font-weight:700; margin-top:4px; }
 
-        /* ===== PREVISÃO NO FORMATO DA IMAGEM ANEXA ===== */
         .forecast-panel { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 14px; margin-bottom:10px; font-size:0.84em; color:#1f2937; }
         .forecast-panel .fp-title { font-weight:700; color:#166534; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
         .forecast-panel .fp-row { display:grid; grid-template-columns: 70px 1fr 1fr 1fr; align-items:center; padding:4px 0; border-bottom:1px solid rgba(22,101,52,0.10); }
@@ -61,6 +60,8 @@
         .b-alto { background:#f5b7b1; color:#78281f; }
         .b-muito { background:#e8daef; color:#4a235a; }
         .b-ext { background:#d5d8dc; color:#17202a; }
+        .b-lim { background:#e0f2fe; color:#075985; }
+        .b-chave { background:#ede9fe; color:#5b21b6; }
 
         .uf-tag { display:inline-block; padding:1px 6px; border-radius:4px; font-size:0.78em; font-weight:700; }
         .uf-sp { background:#dbeafe; color:#1e40af; }
@@ -121,9 +122,9 @@
 <div id="admin-content" style="display:none;">
 
 <header>
-    <span class="app-version" id="app-version-badge">v2.8.0</span>
+    <span class="app-version" id="app-version-badge">v2.9.0</span>
     <h1>🛠️ Painel Administrativo — Defesa & Análise Climática</h1>
-    <p>Campos do Jordão + 7 Municípios Limítrofes (SP e MG) | Abalos Sísmicos Globais | Open-Meteo · USGS · IBGE</p>
+    <p>Campos do Jordão + Limítrofes + Cidades-Chave (SP e MG) | Abalos Sísmicos Globais | Open-Meteo · USGS · IBGE</p>
 </header>
 
 <div class="admin-grid">
@@ -211,7 +212,6 @@
     <div class="card">
         <h2>Tabela de Dados</h2>
 
-        <!-- Painel de previsão — título explícito de Campos do Jordão -->
         <div class="forecast-panel" id="forecast-panel">
             <div class="fp-title">📡 Previsão oficial — Campos do Jordão (próximos 4 dias · fonte Open-Meteo)</div>
             <div id="fp-rows">
@@ -261,16 +261,22 @@
         </div>
     </div>
 
-    <!-- 4. TABELA LIMÍTROFES -->
+    <!-- 4. TABELA LIMÍTROFES + CHAVE -->
     <div class="card">
-        <h2>Municípios Limítrofes Monitorados</h2>
-        <p class="subtitle-sm">Lista completa: <strong>Brazópolis (MG), Piranguçu (MG), Wenceslau Braz (MG), Guaratinguetá (SP), Pindamonhangaba (SP), Santo Antônio do Pinhal (SP) e São Bento do Sapucaí (SP)</strong> + Campos do Jordão. Ordenado por 5 dias decrescente.</p>
-        <div class="table-container" style="max-height:440px;">
+        <h2>Municípios Monitorados</h2>
+        <p class="subtitle-sm">
+            <strong>Limítrofes:</strong> Brazópolis (MG), Piranguçu (MG), Wenceslau Braz (MG), Guaratinguetá (SP), Pindamonhangaba (SP), Santo Antônio do Pinhal (SP) e São Bento do Sapucaí (SP).
+            <strong>Chave SP:</strong> Taubaté, São José dos Campos, Aparecida, Caçapava e São Paulo - Capital.
+            <strong>Mineiros:</strong> Itajubá, Paraisópolis e Brazópolis.
+            Ordenado por 5 dias decrescente.
+        </p>
+        <div class="table-container" style="max-height:480px;">
             <table>
                 <thead>
                     <tr>
                         <th>Município</th>
                         <th>UF</th>
+                        <th>Tipo</th>
                         <th>Chuva Agora<small>mm/h</small></th>
                         <th>Vento<small>km/h</small></th>
                         <th>Hoje<small>mm</small></th>
@@ -321,7 +327,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const APP_VERSION = "2.8.0";
+const APP_VERSION = "2.9.0";
 const APP_RELEASE_DATE = "2026-12-17";
 document.title = `Painel Administrativo v${APP_VERSION} — Monitoramento Campos do Jordão`;
 const badge = document.getElementById('app-version-badge');
@@ -340,19 +346,34 @@ function tentarLogin() {
     }
 }
 
-// ============ GEOGRAFIA: CAMPOS + 7 MUNICÍPIOS LIMÍTROFES ============
-const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700 };
+// ============ GEOGRAFIA AMPLIADA (v2.9.0) ============
+// Sede + 7 limítrofes + cidades-chave SP + mineiros
+const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700, tipo: "sede" };
 
 const VIZINHOS = [
-    { name: "Brazópolis",              uf: "MG", lat: -22.4740, lng: -45.6080, ibge: 3108909 },
-    { name: "Piranguçu",               uf: "MG", lat: -22.5270, lng: -45.4950, ibge: 3150901 },
-    { name: "Wenceslau Braz",          uf: "MG", lat: -22.5340, lng: -45.3630, ibge: 3172202 },
-    { name: "Guaratinguetá",           uf: "SP", lat: -22.8160, lng: -45.1930, ibge: 3518404 },
-    { name: "Pindamonhangaba",         uf: "SP", lat: -22.9230, lng: -45.4610, ibge: 3538006 },
-    { name: "Santo Antônio do Pinhal", uf: "SP", lat: -22.8270, lng: -45.6630, ibge: 3548203 },
-    { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609 }
+    // 7 Limítrofes oficiais
+    { name: "Brazópolis",              uf: "MG", lat: -22.4740, lng: -45.6080, ibge: 3108909, tipo: "limitrofe" },
+    { name: "Piranguçu",               uf: "MG", lat: -22.5270, lng: -45.4950, ibge: 3150901, tipo: "limitrofe" },
+    { name: "Wenceslau Braz",          uf: "MG", lat: -22.5340, lng: -45.3630, ibge: 3172202, tipo: "limitrofe" },
+    { name: "Guaratinguetá",           uf: "SP", lat: -22.8160, lng: -45.1930, ibge: 3518404, tipo: "limitrofe" },
+    { name: "Pindamonhangaba",         uf: "SP", lat: -22.9230, lng: -45.4610, ibge: 3538006, tipo: "limitrofe" },
+    { name: "Santo Antônio do Pinhal", uf: "SP", lat: -22.8270, lng: -45.6630, ibge: 3548203, tipo: "limitrofe" },
+    { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609, tipo: "limitrofe" },
+
+    // Cidades-chave SP
+    { name: "Taubaté",                 uf: "SP", lat: -23.0260, lng: -45.5550, ibge: 3554102, tipo: "chave" },
+    { name: "São José dos Campos",     uf: "SP", lat: -23.1896, lng: -45.8841, ibge: 3549904, tipo: "chave" },
+    { name: "Aparecida",               uf: "SP", lat: -22.8470, lng: -45.2280, ibge: 3502507, tipo: "chave" },
+    { name: "Caçapava",                uf: "SP", lat: -23.1000, lng: -45.7070, ibge: 3508504, tipo: "chave" },
+    { name: "São Paulo - Capital",     uf: "SP", lat: -23.5505, lng: -46.6333, ibge: 3550308, tipo: "chave" },
+
+    // Mineiros chave
+    { name: "Itajubá",                 uf: "MG", lat: -22.4256, lng: -45.4528, ibge: 3132404, tipo: "mineiro" },
+    { name: "Paraisópolis",            uf: "MG", lat: -22.5544, lng: -45.7794, ibge: 3147303, tipo: "mineiro" }
 ];
+// Nota: Brazópolis já está acima como limítrofe, portanto não se repete na lista de mineiros.
 const TODOS_MUNICIPIOS = [CAMPOS, ...VIZINHOS];
+const LIMITROFES_E_SEDE = TODOS_MUNICIPIOS.filter(m => m.tipo === 'sede' || m.tipo === 'limitrofe');
 
 const MEMORIA_2000 = 453.2;
 const MM_PER_CAIXA = 100;
@@ -372,6 +393,16 @@ function badgeRisco(r) {
     const cls = { ext: 'b-ext', muito: 'b-muito', alto: 'b-alto', mod: 'b-mod', baixo: 'b-baixo' }[r];
     const lbl = { ext: 'EXTREMO', muito: 'MUITO ALTO', alto: 'ALTO', mod: 'MODERADO', baixo: 'BAIXO' }[r];
     return `<span class="badge ${cls}">${lbl}</span>`;
+}
+function badgeTipo(t) {
+    const map = {
+        'sede':      { c: 'b-lim',   l: 'SEDE' },
+        'limitrofe': { c: 'b-lim',   l: 'LIMÍTROFE' },
+        'chave':     { c: 'b-chave', l: 'CHAVE' },
+        'mineiro':   { c: 'b-chave', l: 'MG' }
+    };
+    const x = map[t] || { c: 'b-lim', l: t };
+    return `<span class="badge ${x.c}">${x.l}</span>`;
 }
 function ufTag(uf) {
     return `<span class="uf-tag ${uf === 'MG' ? 'uf-mg' : 'uf-sp'}">${uf}</span>`;
@@ -440,6 +471,7 @@ async function resolverIBGE(m) {
 }
 
 async function carregarMalha(m) {
+    // Só desenha malhas para Campos + limítrofes (mapa regional enxuto)
     const cod = await resolverIBGE(m);
     if (!cod) return;
     const tryUrls = [
@@ -485,7 +517,8 @@ function iniciarPainel() {
         maxZoom: 18, attribution: '&copy; OpenStreetMap · Malhas: IBGE'
     }).addTo(mapRegional);
 
-    Promise.all(TODOS_MUNICIPIOS.map(m => carregarMalha(m))).then(() => {
+    // Desenha malhas apenas do conjunto Campos + limítrofes
+    Promise.all(LIMITROFES_E_SEDE.map(m => carregarMalha(m))).then(() => {
         if (boundsGrupo.isValid()) {
             mapRegional.fitBounds(boundsGrupo.pad(0.10));
         }
@@ -630,14 +663,17 @@ async function carregarTudo() {
 
             resultados.push({ mun, rain5d, rain72, rainHoje, rainAgora, risk72 });
 
-            if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
-            marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
-                radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
-                fillColor: corRisco(risk72),
-                color: '#fff', weight: 2.5, fillOpacity: 0.95
-            }).addTo(mapRegional).bindPopup(
-                `<b>${mun.name} (${mun.uf})</b><br>Chuva 5d: ${rain5d.toFixed(1)} mm<br>Chuva 72h: ${rain72.toFixed(1)} mm<br>Hoje: ${rainHoje.toFixed(1)} mm<br>Risco: ${risk72.toUpperCase()}`
-            );
+            // Marcadores no mapa regional: apenas Campos + limítrofes (para não poluir o mapa)
+            if (mun.tipo === 'sede' || mun.tipo === 'limitrofe') {
+                if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
+                marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
+                    radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
+                    fillColor: corRisco(risk72),
+                    color: '#fff', weight: 2.5, fillOpacity: 0.95
+                }).addTo(mapRegional).bindPopup(
+                    `<b>${mun.name} (${mun.uf})</b><br>Chuva 5d: ${rain5d.toFixed(1)} mm<br>Chuva 72h: ${rain72.toFixed(1)} mm<br>Hoje: ${rainHoje.toFixed(1)} mm<br>Risco: ${risk72.toUpperCase()}`
+                );
+            }
         });
 
         atualizarAguaSVG_Admin(maxRain5d);
@@ -706,6 +742,7 @@ async function carregarTudo() {
                 <tr ${isCampos ? 'style="font-weight:bold; background:#f0fdf4;"' : ''}>
                     <td>${pos + 1}º · ${isCampos ? '📍 ' : ''}${r.mun.name}</td>
                     <td>${ufTag(r.mun.uf)}</td>
+                    <td>${badgeTipo(r.mun.tipo)}</td>
                     <td class="col-inst">${r.rainAgora.toFixed(1).replace('.', ',')}</td>
                     <td>${(r.wind ?? 0).toFixed(1).replace('.', ',')}</td>
                     <td class="col-acum">${r.rainHoje.toFixed(1).replace('.', ',')}</td>
@@ -717,17 +754,17 @@ async function carregarTudo() {
         });
         document.getElementById('tabela-vizinhos').innerHTML = vizRows;
 
-        // GRÁFICO DE BARRAS: AGORA COM TODOS OS 8 MUNICÍPIOS (INCLUINDO CAMPOS DO JORDÃO)
-        // Destaque de borda para Campos do Jordão para diferenciar da sede
-        chartBars.data.labels = resultadosOrdenados.map(r =>
+        // Gráfico de barras: mantém Campos + 7 limítrofes (como combinado na v2.8.0)
+        const paraGrafico = resultadosOrdenados.filter(r => r.mun.tipo === 'sede' || r.mun.tipo === 'limitrofe');
+        chartBars.data.labels = paraGrafico.map(r =>
             (r.mun.ibge === CAMPOS.ibge ? '📍 ' : '') + `${r.mun.name} (${r.mun.uf})`
         );
-        chartBars.data.datasets[0].data = resultadosOrdenados.map(r => +r.rain5d.toFixed(1));
-        chartBars.data.datasets[0].backgroundColor = resultadosOrdenados.map(r => corRisco(r.risk72));
-        chartBars.data.datasets[0].borderColor = resultadosOrdenados.map(r =>
+        chartBars.data.datasets[0].data = paraGrafico.map(r => +r.rain5d.toFixed(1));
+        chartBars.data.datasets[0].backgroundColor = paraGrafico.map(r => corRisco(r.risk72));
+        chartBars.data.datasets[0].borderColor = paraGrafico.map(r =>
             r.mun.ibge === CAMPOS.ibge ? '#14532d' : 'transparent'
         );
-        chartBars.data.datasets[0].borderWidth = resultadosOrdenados.map(r =>
+        chartBars.data.datasets[0].borderWidth = paraGrafico.map(r =>
             r.mun.ibge === CAMPOS.ibge ? 2.5 : 0
         );
         chartBars.update();
