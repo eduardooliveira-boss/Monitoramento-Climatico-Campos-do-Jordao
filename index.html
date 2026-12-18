@@ -3,110 +3,141 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoramento Campos do Jordão - Visão Usuário</title>
+    <title>Monitoramento Campos do Jordão v3.4.0 — Visão Usuário</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
-        :root { --bg:#f0f4f8; --card-bg:#fff; --text:#2c3e50; --primary:#1b4d3e; --accent:#0284c7; --border:#d1d5db; }
+        :root { --bg:#f0f4f8; --card-bg:#fff; --text:#2c3e50; --primary:#1b4d3e; --accent:#0284c7; --border:#d1d5db; --danger:#c0392b; --warn:#f39c12; --ok:#27ae60; --purple:#6c3483; --dark:#1a1a2e; }
         * { box-sizing:border-box; }
         body { font-family:'Segoe UI',Tahoma,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:20px; }
-        .header { text-align:center; background:linear-gradient(135deg,var(--primary),#2c6b56); color:#fff; padding:20px; border-radius:12px; margin-bottom:20px; }
+        .header { position:relative; text-align:center; background:linear-gradient(135deg,var(--primary),#2c6b56); color:#fff; padding:20px 20px 22px 20px; border-radius:12px; margin-bottom:20px; }
         .header h1 { margin:0 0 5px 0; font-size:1.5em; }
         .header p { margin:0; font-size:0.9em; opacity:0.9; }
-        .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto; gap:20px; max-width:1250px; margin:0 auto; }
+        .app-version { position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#fff; font-size:0.68em; font-weight:700; padding:3px 8px; border-radius:10px; letter-spacing:0.4px; white-space:nowrap; }
+
+        .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto auto; gap:20px; max-width:1300px; margin:0 auto; }
         .card { background:var(--card-bg); border-radius:12px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
         .card h2 { font-size:1.05em; color:var(--primary); margin-top:0; margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
-        .subtitle-sm { font-size:0.76em; color:#64748b; margin:-6px 0 10px 0; line-height:1.4; }
+        .span-2 { grid-column:span 2; }
+        .subtitle-sm { font-size:0.78em; color:#64748b; margin:-6px 0 10px 0; line-height:1.4; }
 
+        /* MEDIDOR SVG */
         .gauge-container { display:flex; flex-direction:column; align-items:center; justify-content:space-between; flex:1; }
-        .gauge-stage { position:relative; width:100%; max-width:340px; margin:0 auto; }
+        .gauge-stage { position:relative; width:100%; max-width:300px; margin:0 auto; }
         .gauge-svg { width:100%; height:auto; display:block; overflow:visible; }
-        .gauge-memory-tag {
-            position:absolute; top:0; left:50%; transform:translateX(-50%);
-            background:linear-gradient(135deg,#f59e0b,#d97706);
-            color:#1c1917; font-weight:800; font-size:0.72em;
-            padding:5px 10px; border-radius:8px;
-            box-shadow:0 4px 12px rgba(245,158,11,0.45);
-            animation:pulseMem 3s ease-in-out infinite; line-height:1.3;
-            text-align:center; z-index:5; white-space:nowrap;
-        }
+        .gauge-memory-tag { position:absolute; top:0; left:50%; transform:translateX(-50%); background:linear-gradient(135deg,#f59e0b,#d97706); color:#1c1917; font-weight:800; font-size:0.72em; padding:5px 10px; border-radius:8px; box-shadow:0 4px 12px rgba(245,158,11,0.45); animation:pulseMem 3s ease-in-out infinite; line-height:1.3; text-align:center; z-index:5; white-space:nowrap; }
         .gauge-memory-tag small { display:block; font-weight:600; font-size:0.88em; opacity:0.85; }
         @keyframes pulseMem { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.05);} }
-
         .gauge-readout { text-align:center; margin-top:6px; }
         .gauge-readout .big { font-size:1.9em; font-weight:800; color:#0284c7; line-height:1; }
         .gauge-readout .sub { font-size:0.78em; color:#64748b; margin-top:4px; }
         .gauge-readout .eqv { font-size:0.8em; color:#b45309; font-weight:700; margin-top:4px; }
 
-        .inpe-panel { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:0.82em; }
-        .inpe-panel .title { font-weight:700; color:#166534; margin-bottom:6px; }
-        .inpe-panel .row { display:flex; justify-content:space-between; border-bottom:1px solid #e2e8f0; padding:3px 0; }
-        .inpe-panel .row:last-child { border-bottom:none; }
-        .inpe-panel .source-note { font-size:0.85em; color:#64748b; margin-top:8px; border-top:1px dashed #86efac; padding-top:6px; line-height:1.4; }
+        /* PREVISÃO */
+        .forecast-panel { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 14px; margin-bottom:10px; font-size:0.84em; color:#1f2937; }
+        .forecast-panel .fp-title { font-weight:700; color:#166534; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+        .forecast-panel .fp-row { display:grid; grid-template-columns: 70px 1fr 1fr 1fr; align-items:center; padding:4px 0; border-bottom:1px solid rgba(22,101,52,0.10); }
+        .forecast-panel .fp-row:last-of-type { border-bottom:none; }
+        .forecast-panel .fp-date { font-weight:700; color:#111827; }
+        .forecast-panel .fp-temp { color:#374151; }
+        .forecast-panel .fp-rain { color:#374151; }
+        .forecast-panel .fp-uv { color:#374151; text-align:right; }
+        .forecast-panel .fp-note { font-size:0.86em; color:#64748b; margin-top:8px; border-top:1px dashed #86efac; padding-top:6px; line-height:1.4; }
 
-        .table-container { overflow:auto; max-height:380px; border:1px solid var(--border); border-radius:8px; }
+        /* TABELAS */
+        .table-container { overflow:auto; max-height:440px; border:1px solid var(--border); border-radius:8px; }
         table { width:100%; border-collapse:collapse; font-size:0.82em; }
-        th { background:#e2e8f0; color:var(--text); position:sticky; top:0; padding:9px 8px; text-align:left; z-index:10; font-weight:700; font-size:0.9em; line-height:1.2; }
-        th small { display:block; font-weight:500; font-size:0.82em; color:#64748b; margin-top:2px; }
-        td { padding:8px; border-bottom:1px solid var(--border); }
+        th { background:#e2e8f0; color:var(--text); position:sticky; top:0; padding:9px 8px; text-align:left; z-index:10; font-weight:700; line-height:1.25; }
+        th small { display:block; font-weight:500; font-size:0.84em; color:#64748b; margin-top:2px; }
+        td { padding:8px; border-bottom:1px solid var(--border); vertical-align:middle; }
         .row-2000 { background-color:#fef3c7; font-weight:bold; border-bottom:2px solid #f59e0b; }
-        .row-total { background-color:#e0f2fe; font-weight:800; color:#075985; border-top:2px solid #0284c7; }
         .row-current { background-color:#f0fdf4; }
         .col-acum { color:#0369a1; font-weight:600; }
         .col-inst { color:#475569; }
-        .source-line { font-size:0.72em; color:#64748b; margin-bottom:6px; line-height:1.3; }
+        .col-quake { color:#991b1b; font-size:0.95em; }
+        .mag-badge { display:inline-block; background:#fee2e2; color:#991b1b; font-weight:800; padding:2px 6px; border-radius:4px; margin-right:4px; font-size:0.9em; }
+
+        .badge { padding:2px 7px; border-radius:10px; font-size:0.72em; font-weight:bold; text-transform:uppercase; white-space:nowrap; }
+        .b-baixo { background:#d4efdf; color:#1e8449; }
+        .b-mod { background:#f9e79f; color:#7d6608; }
+        .b-alto { background:#f5b7b1; color:#78281f; }
+        .b-muito { background:#e8daef; color:#4a235a; }
+        .b-ext { background:#d5d8dc; color:#17202a; }
+
+        .uf-tag { display:inline-block; padding:1px 6px; border-radius:4px; font-size:0.78em; font-weight:700; }
+        .uf-sp { background:#dbeafe; color:#1e40af; }
+        .uf-mg { background:#ffedd5; color:#9a3412; }
 
         .btn { background:var(--primary); color:#fff; border:none; padding:12px 20px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.9em; width:100%; margin-top:15px; transition:background 0.2s; display:flex; justify-content:center; align-items:center; gap:8px; }
         .btn:hover { background:#143d31; }
-        .btn.loading { background:#64748b; cursor:wait; }
+        .btn:disabled { background:#64748b; cursor:wait; }
 
-        #map { width:100%; height:350px; border-radius:8px; border:2px solid var(--border); z-index:1; }
+        #map-regional { width:100%; height:480px; border-radius:8px; border:2px solid var(--border); z-index:1; }
+        .map-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:0.78em; color:#555; }
+        .map-legend span::before { content:"● "; font-size:1em; }
+        .lg-baixo::before { color:var(--ok); }
+        .lg-mod::before { color:var(--warn); }
+        .lg-alto::before { color:var(--danger); }
+        .lg-muito::before { color:var(--purple); }
+        .lg-ext::before { color:var(--dark); }
+
+        .charts-stack { display:flex; flex-direction:column; gap:24px; }
+        .chart-box { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:16px 18px; }
+        .chart-box h4 { margin:0 0 12px 0; font-size:1em; color:var(--primary); text-transform:uppercase; letter-spacing:0.4px; }
+        .chart-canvas-wrap { position:relative; width:100%; height:400px; }
+        .chart-canvas-wrap.map-wrap { height:480px; }
+        .source-note { font-size:0.76em; color:#64748b; margin-bottom:8px; line-height:1.4; }
+
         .history-text { font-size:0.9em; line-height:1.6; color:#475569; }
         .history-text h3 { color:#b91c1c; margin-top:0; }
         .links-box { display:flex; flex-wrap:wrap; gap:10px; margin-top:15px; }
         .links-box a { text-decoration:none; background:#e0f2fe; color:#0369a1; padding:8px 12px; border-radius:6px; font-size:0.85em; font-weight:bold; }
         .links-box a:hover { background:#bae6fd; }
 
-        @media (max-width:900px) { .dashboard-grid { grid-template-columns:1fr; } }
+        @media (max-width:900px) {
+            .dashboard-grid { grid-template-columns:1fr; }
+            .span-2 { grid-column:span 1; }
+            .app-version { position:static; display:inline-block; margin-bottom:8px; }
+            .chart-canvas-wrap { height:320px; }
+            .chart-canvas-wrap.map-wrap { height:380px; }
+            .forecast-panel .fp-row { grid-template-columns: 56px 1fr 1fr; }
+            .forecast-panel .fp-uv { display:none; }
+        }
     </style>
 </head>
 <body>
 
 <header class="header">
+    <span class="app-version" id="app-version-badge">v3.4.0</span>
     <h1>🌲 Campos do Jordão - Monitoramento Comunitário</h1>
     <p>Prevenção e Memória: dados reais para a segurança da nossa cidade.</p>
 </header>
 
 <div class="dashboard-grid">
 
+    <!-- 1. MEDIDOR -->
     <div class="card">
         <h2>Medidor Ilustrativo</h2>
-        <p class="subtitle-sm">Prisma 3D com água em volume interno. Cada 100 mm = 1 caixa d'água (1.000 L em 10 m²).</p>
+        <p class="subtitle-sm">Maior acumulado em 5 dias da tabela monitorada (contexto semanal) — prisma 3D com água interna.</p>
         <div class="gauge-container">
             <div class="gauge-stage">
                 <div class="gauge-memory-tag">
                     🕰️ Virada 2000
                     <small>453,2 mm · 4,53 caixas</small>
                 </div>
-
                 <svg class="gauge-svg" viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <linearGradient id="waterFront" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#7dd3fc"/>
-                            <stop offset="40%" stop-color="#38bdf8"/>
-                            <stop offset="100%" stop-color="#0369a1"/>
+                            <stop offset="0%" stop-color="#7dd3fc"/><stop offset="40%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/>
                         </linearGradient>
                         <linearGradient id="waterSide" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#0ea5e9"/>
-                            <stop offset="100%" stop-color="#075985"/>
+                            <stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#075985"/>
                         </linearGradient>
                         <linearGradient id="waterSurface" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#e0f2fe"/>
-                            <stop offset="100%" stop-color="#7dd3fc"/>
+                            <stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#7dd3fc"/>
                         </linearGradient>
                         <linearGradient id="glassReflect" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="rgba(255,255,255,0.35)"/>
-                            <stop offset="30%" stop-color="rgba(255,255,255,0.05)"/>
-                            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                            <stop offset="0%" stop-color="rgba(255,255,255,0.35)"/><stop offset="30%" stop-color="rgba(255,255,255,0.05)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/>
                         </linearGradient>
                         <clipPath id="clipFront"><polygon points="40,80 190,80 190,340 40,340"/></clipPath>
                         <clipPath id="clipSide"><polygon points="190,80 260,40 260,300 190,340"/></clipPath>
@@ -156,7 +187,7 @@
 
             <div class="gauge-readout">
                 <div class="big" id="gauge-value">— mm</div>
-                <div class="sub">Acumulado em 5 dias (dado real passado)</div>
+                <div class="sub" id="gauge-origin">—</div>
                 <div class="eqv" id="gauge-equiv">= — caixas d'água</div>
             </div>
 
@@ -164,33 +195,38 @@
         </div>
     </div>
 
+    <!-- 2. TABELA DE DADOS + PREVISÃO -->
     <div class="card">
         <h2>Tabela de Dados</h2>
 
-        <div class="inpe-panel">
-            <div class="title">📡 Previsão oficial (próximos 4 dias — fonte Open-Meteo)</div>
-            <div id="inpe-content" style="color:#475569;">Carregando previsão...</div>
-            <div class="source-note">
-                O INPE/CPTEC não permite requisições diretas do navegador (bloqueio CORS). A previsão abaixo usa os modelos do Open-Meteo (DWD ICON / NOAA GFS / ECMWF IFS), que são a mesma base de dados horários.
+        <div class="forecast-panel" id="forecast-panel">
+            <div class="fp-title">📡 Previsão oficial — Campos do Jordão (próximos 4 dias · fonte Open-Meteo)</div>
+            <div id="fp-rows">
+                <div class="fp-row"><span class="fp-date">—</span><span class="fp-temp">Carregando...</span><span class="fp-rain"></span><span class="fp-uv"></span></div>
+            </div>
+            <div class="fp-note">
+                O INPE/CPTEC não permite requisições diretas do navegador (bloqueio CORS). A previsão acima usa os modelos do Open-Meteo (DWD ICON / NOAA GFS / ECMWF IFS), que são a mesma base de dados horários.
             </div>
         </div>
 
-        <div class="source-line">
-            📊 Fonte dos dados horários: <strong>Open-Meteo</strong> (modelos DWD ICON / NOAA GFS / ECMWF IFS) · Dados reais dos últimos 5 dias (sem previsão)
+        <div class="source-line" style="font-size:0.76em; color:#64748b; margin-bottom:6px; line-height:1.4;">
+            📊 Fonte dos dados horários: <strong>Open-Meteo</strong> (modelos DWD ICON / NOAA GFS / ECMWF IFS) · Dados reais dos últimos 5 dias (sem previsão)<br>
+            Cada linha mostra a <strong>chuva no instante</strong> (mm/h) e os <strong>acumulados reais</strong> em 24h, 72h e 5 dias. A coluna de <strong>Abalos Sísmicos</strong> exibe apenas eventos num raio de 500 km de Campos do Jordão.
         </div>
 
-        <p class="subtitle-sm">Cada linha mostra a <strong>chuva no instante</strong> (mm/h) e os <strong>acumulados reais</strong> em 24h, 72h e 5 dias até aquele momento. A linha de 2000 é o evento histórico.</p>
         <div class="table-container">
             <table>
                 <thead>
                     <tr>
-                        <th>Data / Hora<small>instante da medição</small></th>
-                        <th>Chuva no Instante<small>mm naquela hora</small></th>
-                        <th>Acumulado 24h<small>mm nas últimas 24h</small></th>
-                        <th>Acumulado 72h<small>mm nas últimas 72h</small></th>
-                        <th>Acumulado 5 dias<small>mm nos últimos 5 dias</small></th>
+                        <th>Data/Hora<small>instante</small></th>
+                        <th>Chuva Instante<small>mm/h</small></th>
+                        <th>Acum. 24h<small>mm</small></th>
+                        <th>Acum. 72h<small>mm</small></th>
+                        <th>Acum. 5 dias<small>mm</small></th>
                         <th>Temp<small>°C</small></th>
                         <th>Vento<small>km/h</small></th>
+                        <th>UV<small>índice</small></th>
+                        <th>Abalo Sísmico<small>raio 500 km</small></th>
                     </tr>
                 </thead>
                 <tbody id="tabela-dados"></tbody>
@@ -199,17 +235,27 @@
         <button class="btn" onclick="carregarDados()" id="btn-update-table">🔄 Atualizar Dados</button>
     </div>
 
+    <!-- 3. MAPA REGIONAL -->
     <div class="card">
-        <h2>Mapa de Campos</h2>
-        <div id="map"></div>
+        <h2>Mapa Regional — Municípios Limítrofes</h2>
+        <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
+        <div id="map-regional"></div>
+        <div class="map-legend">
+            <span class="lg-baixo">&lt; 50mm</span>
+            <span class="lg-mod">50–79mm</span>
+            <span class="lg-alto">80–149mm</span>
+            <span class="lg-muito">150–199mm</span>
+            <span class="lg-ext">≥ 200mm</span>
+        </div>
     </div>
 
+    <!-- 4. HISTÓRICO -->
     <div class="card">
         <h2>Memória: O Incidente de 2000</h2>
         <div class="history-text">
             <h3>⚠️ A Tragédia da Virada do Milênio</h3>
-            <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão [citation:20][citation:26].</p>
-            <p>Esse volume ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em 8 a 10 vítimas fatais e 1.840 desabrigados [citation:20][citation:26].</p>
+            <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
+            <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em 8 a 10 vítimas fatais e 1.840 desabrigados.</p>
             <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Acesse as fontes oficiais:</em></p>
             <div class="links-box">
                 <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
@@ -220,32 +266,105 @@
         </div>
     </div>
 
+    <!-- 5. GRÁFICOS + MAPA SÍSMICO GLOBAL -->
+    <div class="card span-2">
+        <h2>📊 Análise Climática Regional & Atividade Sísmica (Raio 500 km)</h2>
+        <div class="charts-stack">
+
+            <div class="chart-box">
+                <h4>1. Barras — Chuva 3 dias / 72h por município (ordenado por risco · Campos do Jordão em destaque)</h4>
+                <div class="chart-canvas-wrap" style="height:460px;"><canvas id="chart-bars"></canvas></div>
+            </div>
+
+            <div class="chart-box">
+                <h4>2. Linha — Variação de temperatura (últimas 48h reais) em Campos do Jordão</h4>
+                <div class="chart-canvas-wrap"><canvas id="chart-temp"></canvas></div>
+            </div>
+
+            <div class="chart-box">
+                <h4>3. Mapa — Abalos sísmicos globais (últimos 7 dias, M2.5+) com raio de 500 km destacado</h4>
+                <div id="map-quakes" class="chart-canvas-wrap map-wrap"></div>
+            </div>
+
+        </div>
+
+        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.78em; color:#555; margin-top:12px;">
+            <span><b style="color:#0284c7;">●</b> Campos do Jordão (sede)</span>
+            <span><b style="color:#27ae60;">●</b> M 2.5–3.9 / Risco baixo</span>
+            <span><b style="color:#f39c12;">●</b> M 4.0–4.9 / Risco moderado</span>
+            <span><b style="color:#c0392b;">●</b> M 5.0–5.9 / Risco alto</span>
+            <span><b style="color:#6c3483;">●</b> M 6.0–6.9 / Muito alto</span>
+            <span><b style="color:#1a1a2e;">●</b> M 7.0+ / Extremo</span>
+            <span style="color:#64748b;">Fonte: USGS (feed 2.5_week) · Círculo tracejado = raio de 500 km de Campos do Jordão</span>
+        </div>
+    </div>
+
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-const LAT_CAMPOS = -22.7380, LON_CAMPOS = -45.5910;
-const MAX_GAUGE_MM = 400, MEMORIA_2000 = 453.2, MM_PER_CAIXA = 100;
+// ============ VERSÃO ============
+const APP_VERSION = "3.4.0";
+const APP_RELEASE_DATE = "2026-12-18";
+document.title = `Monitoramento Campos do Jordão v${APP_VERSION} — Visão Usuário`;
+const badge = document.getElementById('app-version-badge');
+if (badge) badge.textContent = `v${APP_VERSION} · ${APP_RELEASE_DATE}`;
 
-const map = L.map('map').setView([LAT_CAMPOS, LON_CAMPOS], 12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, attribution:'&copy; OpenStreetMap' }).addTo(map);
+// ============ GEOGRAFIA ============
+const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700, tipo: "sede" };
+const VIZINHOS = [
+    { name: "Brazópolis",              uf: "MG", lat: -22.4740, lng: -45.6080, ibge: 3108909, tipo: "limitrofe" },
+    { name: "Piranguçu",               uf: "MG", lat: -22.5270, lng: -45.4950, ibge: 3150901, tipo: "limitrofe" },
+    { name: "Wenceslau Braz",          uf: "MG", lat: -22.5340, lng: -45.3630, ibge: 3172202, tipo: "limitrofe" },
+    { name: "Guaratinguetá",           uf: "SP", lat: -22.8160, lng: -45.1930, ibge: 3518404, tipo: "limitrofe" },
+    { name: "Pindamonhangaba",         uf: "SP", lat: -22.9230, lng: -45.4610, ibge: 3538006, tipo: "limitrofe" },
+    { name: "Santo Antônio do Pinhal", uf: "SP", lat: -22.8270, lng: -45.6630, ibge: 3548203, tipo: "limitrofe" },
+    { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609, tipo: "limitrofe" }
+];
+const TODOS_MUNICIPIOS = [CAMPOS, ...VIZINHOS];
+const LIMITROFES_E_SEDE = TODOS_MUNICIPIOS;
 
-fetch('https://servicodados.ibge.gov.br/api/v3/malhas/municipios/3509700?formato=application/vnd.geo+json')
-    .then(r => r.json()).then(g => L.geoJSON(g,{style:{color:'#1b4d3e',weight:2,fillOpacity:0.05}}).addTo(map)).catch(()=>{});
+const MEMORIA_2000 = 453.2;
+const MM_PER_CAIXA = 100;
+const THRESH = { MOD: 50, ALTO: 80, MUITO: 150, EXT: 200 };
 
-let marcadorCampos = null;
+function classificarRisco(rain72) {
+    if (rain72 >= THRESH.EXT) return 'ext';
+    if (rain72 >= THRESH.MUITO) return 'muito';
+    if (rain72 >= THRESH.ALTO) return 'alto';
+    if (rain72 >= THRESH.MOD) return 'mod';
+    return 'baixo';
+}
+function corRisco(r) {
+    return { ext: '#1a1a2e', muito: '#6c3483', alto: '#c0392b', mod: '#f39c12', baixo: '#27ae60' }[r];
+}
+function badgeRisco(r) {
+    const cls = { ext: 'b-ext', muito: 'b-muito', alto: 'b-alto', mod: 'b-mod', baixo: 'b-baixo' }[r];
+    const lbl = { ext: 'EXTREMO', muito: 'MUITO ALTO', alto: 'ALTO', mod: 'MODERADO', baixo: 'BAIXO' }[r];
+    return `<span class="badge ${cls}">${lbl}</span>`;
+}
+function ufTag(uf) {
+    return `<span class="uf-tag ${uf === 'MG' ? 'uf-mg' : 'uf-sp'}">${uf}</span>`;
+}
+
+// Distância geodésica (Haversine) em km — usada para filtrar abalos sísmicos no raio de 500 km
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const toRad = x => x * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
 
 function atualizarAguaSVG(rainMm) {
-    const frac = Math.max(0, Math.min(1, rainMm / MAX_GAUGE_MM));
+    const frac = Math.max(0, Math.min(1, rainMm / 400));
     const h = 260 * frac;
     const yF = 340 - h;
     const yB = 300 - h;
-
     document.getElementById('water-front').setAttribute('y', yF);
     document.getElementById('water-front').setAttribute('height', h);
-
     document.getElementById('water-side').setAttribute('points', `190,${yF} 260,${yB} 260,300 190,340`);
-
     const surf = document.getElementById('water-surface');
     if (h > 0.5) {
         surf.setAttribute('points', `40,${yF} 190,${yF} 260,${yB} 110,${yB}`);
@@ -255,30 +374,211 @@ function atualizarAguaSVG(rainMm) {
     }
 }
 
-// Previsão dos próximos 4 dias via Open-Meteo (substitui o INPE bloqueado por CORS)
 async function carregarPrevisao() {
-    const el = document.getElementById('inpe-content');
+    const container = document.getElementById('fp-rows');
     try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max&forecast_days=4&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${CAMPOS.lat}&longitude=${CAMPOS.lng}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max&forecast_days=4&timezone=auto`;
         const data = await (await fetch(url)).json();
         const d = data.daily;
-        if (!d || !d.time) { el.innerText = 'Previsão indisponível.'; return; }
-
+        if (!d || !d.time) {
+            container.innerHTML = `<div class="fp-row"><span class="fp-date">—</span><span class="fp-temp">Indisponível</span><span class="fp-rain"></span><span class="fp-uv"></span></div>`;
+            return;
+        }
         let html = '';
         for (let i = 0; i < d.time.length; i++) {
             const dt = new Date(d.time[i] + 'T12:00:00');
             const dia = dt.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
-            html += `<div class="row">
-                <span>${dia}</span>
-                <span>${d.temperature_2m_min[i]}° / ${d.temperature_2m_max[i]}°</span>
-                <span>🌧️ ${d.precipitation_sum[i]} mm</span>
-                <span>IUV ${d.uv_index_max[i]}</span>
-            </div>`;
+            html += `
+                <div class="fp-row">
+                    <span class="fp-date">${dia}</span>
+                    <span class="fp-temp">${d.temperature_2m_min[i].toFixed(1).replace('.', ',')}° / ${d.temperature_2m_max[i].toFixed(1).replace('.', ',')}°</span>
+                    <span class="fp-rain">🌧️ ${d.precipitation_sum[i].toFixed(1).replace('.', ',')} mm</span>
+                    <span class="fp-uv">IUV ${d.uv_index_max[i].toFixed(2).replace('.', ',')}</span>
+                </div>
+            `;
         }
-        el.innerHTML = html;
+        container.innerHTML = html;
     } catch (e) {
-        el.innerText = 'Previsão indisponível no momento.';
+        container.innerHTML = `<div class="fp-row"><span class="fp-date">—</span><span class="fp-temp">Indisponível</span><span class="fp-rain"></span><span class="fp-uv"></span></div>`;
     }
+}
+
+// ============ MAPAS E GRÁFICOS ============
+let mapRegional, marcadoresRegionais = {};
+let mapQuakes, quakeMarkersLayer;
+let chartBars, chartTemp;
+let boundsGrupo = L.latLngBounds([]);
+
+async function resolverIBGE(m) {
+    if (m.ibge) return m.ibge;
+    try {
+        const url = `https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome=${encodeURIComponent(m.name)}`;
+        const list = await (await fetch(url)).json();
+        const found = list.find(x => (x.nome || '').toLowerCase() === m.name.toLowerCase() && (x.microrregiao?.mesorregiao?.UF?.sigla === m.uf));
+        return found ? found.id : null;
+    } catch { return null; }
+}
+
+async function carregarMalha(m) {
+    const cod = await resolverIBGE(m);
+    if (!cod) return;
+    const tryUrls = [
+        `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${cod}?formato=application/vnd.geo+json`,
+        `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${cod}?formato=application/json`
+    ];
+    for (const u of tryUrls) {
+        try {
+            const r = await fetch(u);
+            if (!r.ok) continue;
+            const g = await r.json();
+            if (!g) continue;
+            const isCampos = m.ibge === CAMPOS.ibge || (m.name || '').toLowerCase().includes('campos do jord');
+            const isMG = m.uf === 'MG';
+            const layer = L.geoJSON(g, {
+                style: {
+                    color: isCampos ? '#14532d' : (isMG ? '#7c2d12' : '#1e3a5f'),
+                    weight: isCampos ? 3.5 : 2.4,
+                    opacity: isCampos ? 1 : 0.9,
+                    fillColor: isCampos ? '#27ae60' : (isMG ? '#fb923c' : '#60a5fa'),
+                    fillOpacity: isCampos ? 0.20 : 0.10,
+                    dashArray: isCampos ? null : '5 3'
+                }
+            }).addTo(mapRegional);
+            layer.bindPopup(`<b>${m.name} (${m.uf})</b><br>${isCampos ? 'Sede do monitoramento' : 'Limítrofe de Campos do Jordão'}`);
+            layer.on('mouseover', function() { this.openPopup(); });
+            layer.on('mouseout', function() { this.closePopup(); });
+            if (layer.getBounds) boundsGrupo.extend(layer.getBounds());
+            return;
+        } catch (e) { /* tenta próximo */ }
+    }
+}
+
+function initMapasECharts() {
+    // Mapa regional
+    mapRegional = L.map('map-regional').setView([-22.68, -45.55], 9);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '&copy; OpenStreetMap · Malhas: IBGE'
+    }).addTo(mapRegional);
+
+    Promise.all(LIMITROFES_E_SEDE.map(m => carregarMalha(m))).then(() => {
+        if (boundsGrupo.isValid()) {
+            mapRegional.fitBounds(boundsGrupo.pad(0.10));
+        }
+    });
+
+    // Gráfico de barras — chuva 3 dias (72h) ordenado por risco
+    chartBars = new Chart(document.getElementById('chart-bars'), {
+        type: 'bar',
+        data: { labels: [], datasets: [{ label: 'Chuva 72h (mm)', data: [], backgroundColor: [], borderColor: [], borderWidth: [], borderRadius: 6 }] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { bottom: 20 } },
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.y.toFixed(1)} mm (72h)` } }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        maxRotation: 45,
+                        minRotation: 30,
+                        autoSkip: false,
+                        font: { size: 11, weight: '600' },
+                        color: '#334155'
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: 'Chuva acumulada 72h (mm)', font: { size: 13, weight: 'bold' }, color: '#334155' },
+                    ticks: { font: { size: 12 }, color: '#334155' }
+                }
+            }
+        }
+    });
+
+    // Gráfico de linha — temperatura 48h
+    chartTemp = new Chart(document.getElementById('chart-temp'), {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Temperatura (°C)', data: [], borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', tension: 0.3, fill: true, pointRadius: 3 }] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: {
+                    ticks: {
+                        maxRotation: 40,
+                        autoSkip: true,
+                        maxTicksLimit: 12,
+                        font: { size: 13, weight: '600' },
+                        color: '#334155'
+                    }
+                },
+                y: {
+                    title: { display: true, text: 'Temperatura (°C)', font: { size: 14, weight: 'bold' }, color: '#334155' },
+                    ticks: { font: { size: 13 }, color: '#334155' }
+                }
+            }
+        }
+    });
+
+    // Mapa sísmico global com círculo de 500 km ao redor de Campos do Jordão
+    mapQuakes = L.map('map-quakes', { worldCopyJump: true, minZoom: 2, maxZoom: 10 }).setView([-15, -45], 3);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '&copy; OpenStreetMap · Dados: USGS'
+    }).addTo(mapQuakes);
+
+    // Círculo de 500 km ao redor de Campos do Jordão
+    L.circle([CAMPOS.lat, CAMPOS.lng], {
+        radius: 500000, // 500 km em metros
+        color: '#0284c7',
+        weight: 2,
+        dashArray: '6 4',
+        fillColor: '#0284c7',
+        fillOpacity: 0.06
+    }).addTo(mapQuakes).bindPopup('<b>Raio de 500 km</b><br>Área de abrangência sísmica monitorada ao redor de Campos do Jordão');
+
+    // Marcador da sede
+    L.marker([CAMPOS.lat, CAMPOS.lng]).addTo(mapQuakes)
+        .bindPopup('<b>Campos do Jordão</b><br>Centro do raio de 500 km');
+
+    const WorldReset = L.Control.extend({
+        options: { position: 'topleft' },
+        onAdd: function() {
+            const btn = L.DomUtil.create('button');
+            btn.innerHTML = '🌍';
+            btn.title = 'Voltar à visão mundial';
+            btn.style.cssText = 'background:#fff;border:2px solid rgba(0,0,0,0.2);border-radius:4px;width:32px;height:32px;cursor:pointer;font-size:17px;';
+            L.DomEvent.on(btn, 'click', function(e) {
+                L.DomEvent.stopPropagation(e);
+                mapQuakes.setView([10, 0], 2);
+            });
+            return btn;
+        }
+    });
+    mapQuakes.addControl(new WorldReset());
+    quakeMarkersLayer = L.layerGroup().addTo(mapQuakes);
+}
+
+async function buscarMeteoLotes(lista) {
+    const LOTE = 5;
+    const resultados = [];
+    for (let start = 0; start < lista.length; start += LOTE) {
+        const bloco = lista.slice(start, start + LOTE);
+        const lats = bloco.map(m => m.lat).join(',');
+        const lons = bloco.map(m => m.lng).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation,temperature_2m,wind_speed_10m,uv_index&current=temperature_2m,wind_speed_10m,precipitation&past_days=5&forecast_days=0&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : [data];
+        arr.forEach((obj, i) => {
+            const mun = bloco[i];
+            if (!mun) return;
+            resultados.push({ mun, data: obj });
+        });
+    }
+    return resultados;
 }
 
 async function carregarDados() {
@@ -286,75 +586,196 @@ async function carregarDados() {
     const btn2 = document.getElementById('btn-update-table');
     btn1.innerHTML = '⏳ Carregando...'; btn2.innerHTML = '⏳ Carregando...';
     btn1.disabled = true; btn2.disabled = true;
+    carregarPrevisao();
 
     try {
-        // forecast_days=0 → garante que o array tenha APENAS os 5 dias passados (sem futuro)
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT_CAMPOS}&longitude=${LON_CAMPOS}&hourly=precipitation,temperature_2m,wind_speed_10m&past_days=5&forecast_days=0&timezone=auto`;
-        const data = await (await fetch(url)).json();
-        const { time: times, precipitation: rains, temperature_2m: temps, wind_speed_10m: winds } = data.hourly;
+        const pares = await buscarMeteoLotes(TODOS_MUNICIPIOS);
 
-        const somaJanela = (endIdx, horas) => {
-            let s = 0; const start = Math.max(0, endIdx - horas + 1);
-            for (let k = start; k <= endIdx; k++) s += (rains[k] || 0);
-            return s;
-        };
+        let quakesGlobais = [];
+        try {
+            const usgsRes = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson');
+            const usgsData = await usgsRes.json();
+            quakesGlobais = usgsData.features || [];
+        } catch (e) { console.warn("USGS indisponível:", e); }
 
-        const lastIdx = times.length - 1;
-        const total5Days = somaJanela(lastIdx, 120);
+        // Filtra apenas abalos sísmicos num raio de 500 km de Campos do Jordão
+        const quakes500 = quakesGlobais
+            .filter(q => {
+                const c = q.geometry?.coordinates;
+                if (!c || c[0] == null || c[1] == null) return false;
+                return haversineKm(CAMPOS.lat, CAMPOS.lng, c[1], c[0]) <= 500;
+            })
+            .sort((a, b) => b.properties.time - a.properties.time);
 
-        atualizarAguaSVG(total5Days);
-        document.getElementById('gauge-value').innerText = total5Days.toFixed(1).replace('.', ',') + ' mm';
-        const caixas = total5Days / MM_PER_CAIXA;
-        document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
+        const resultados = [];
+        let maxRain5d = 0, maxOrigem = '—';
 
-        let tableHTML = `
-            <tr class="row-2000">
-                <td>31/12/1999 – 04/01/2000<br><small>5 dias de evento</small></td>
-                <td class="col-inst">—</td><td class="col-acum">—</td><td class="col-acum">—</td>
-                <td class="col-acum">${MEMORIA_2000.toFixed(1).replace('.', ',')} mm</td>
-                <td>—</td><td>—</td>
-            </tr>`;
+        pares.forEach(({ mun, data: res }) => {
+            if (!res || !res.hourly) return;
+            const h = res.hourly;
 
-        // Pega as últimas 48h do array (que agora são passado real), de 12h em 12h
-        const linhas = [];
-        for (let i = lastIdx; i >= Math.max(0, lastIdx - 48); i -= 12) linhas.push(i);
+            const soma = (endIdx, horas) => {
+                let s = 0;
+                const start = Math.max(0, endIdx - horas + 1);
+                for (let k = start; k <= endIdx; k++) {
+                    const v = h.precipitation[k];
+                    if (typeof v === 'number' && v > 0) s += v;
+                }
+                return s;
+            };
+            const lastIdx = h.time.length - 1;
 
-        const hojeStr = new Date().toLocaleDateString('pt-BR');
+            const todayStr = new Date().toISOString().split('T')[0];
+            let rainHoje = 0;
+            h.time.forEach((t, i) => {
+                if (t.startsWith(todayStr)) {
+                    const v = h.precipitation[i];
+                    if (typeof v === 'number' && v > 0) rainHoje += v;
+                }
+            });
 
-        linhas.forEach(i => {
-            const dt = new Date(times[i]);
-            const dtStr = dt.toLocaleDateString('pt-BR');
-            const cls = dtStr === hojeStr ? 'row-current' : '';
-            tableHTML += `
-                <tr class="${cls}">
-                    <td>${dtStr} ${dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}<br><small>medição horária</small></td>
-                    <td class="col-inst">${(rains[i]||0).toFixed(1).replace('.', ',')} mm</td>
-                    <td class="col-acum">${somaJanela(i,24).toFixed(1).replace('.', ',')} mm</td>
-                    <td class="col-acum">${somaJanela(i,72).toFixed(1).replace('.', ',')} mm</td>
-                    <td class="col-acum">${somaJanela(i,120).toFixed(1).replace('.', ',')} mm</td>
-                    <td>${(temps[i]||0).toFixed(1).replace('.', ',')} °C</td>
-                    <td>${(winds[i]||0).toFixed(1).replace('.', ',')} km/h</td>
-                </tr>`;
+            const rain5d = soma(lastIdx, 120);
+            const rain72 = soma(lastIdx, 72);
+            const rainAgora = res.current?.precipitation ?? 0;
+            const risk72 = classificarRisco(rain72);
+
+            if (rain5d > maxRain5d) { maxRain5d = rain5d; maxOrigem = `${mun.name} (${mun.uf})`; }
+
+            resultados.push({ mun, rain5d, rain72, rainHoje, rainAgora, risk72 });
+
+            if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
+            marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
+                radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
+                fillColor: corRisco(risk72),
+                color: '#fff', weight: 2.5, fillOpacity: 0.95
+            }).addTo(mapRegional).bindPopup(
+                `<b>${mun.name} (${mun.uf})</b><br>Chuva 5d: ${rain5d.toFixed(1)} mm<br>Chuva 72h: ${rain72.toFixed(1)} mm<br>Hoje: ${rainHoje.toFixed(1)} mm<br>Risco: ${risk72.toUpperCase()}`
+            );
         });
 
-        tableHTML += `
-            <tr class="row-total">
-                <td>📊 TOTAL ATUAL<br><small>última leitura real</small></td>
-                <td class="col-inst">${(rains[lastIdx]||0).toFixed(1).replace('.', ',')} mm</td>
-                <td class="col-acum">${somaJanela(lastIdx,24).toFixed(1).replace('.', ',')} mm</td>
-                <td class="col-acum">${somaJanela(lastIdx,72).toFixed(1).replace('.', ',')} mm</td>
-                <td class="col-acum">${somaJanela(lastIdx,120).toFixed(1).replace('.', ',')} mm</td>
-                <td>${(temps[lastIdx]||0).toFixed(1).replace('.', ',')} °C</td>
-                <td>${(winds[lastIdx]||0).toFixed(1).replace('.', ',')} km/h</td>
-            </tr>`;
+        // Medidor
+        atualizarAguaSVG(maxRain5d);
+        document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1).replace('.', ',') + ' mm';
+        document.getElementById('gauge-origin').innerText = 'Maior acumulado (5 dias): ' + maxOrigem;
+        const caixas = maxRain5d / MM_PER_CAIXA;
+        document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
 
-        document.getElementById('tabela-dados').innerHTML = tableHTML;
+        // Tabela de dados
+        const quakesOrdenados = [...quakes500].sort((a,b) => b.properties.time - a.properties.time);
+        let adminRows = `
+            <tr class="row-2000">
+                <td>31/12/1999 – 04/01/2000<br><small>5 dias</small></td>
+                <td class="col-inst">—</td><td class="col-acum">—</td><td class="col-acum">—</td>
+                <td class="col-acum">453,2 mm</td><td>—</td><td>—</td><td>—</td>
+                <td class="col-quake">Incidente histórico — Bairro do Britador</td>
+            </tr>
+        `;
 
-        if (marcadorCampos) map.removeLayer(marcadorCampos);
-        const total72 = somaJanela(lastIdx, 72);
-        const cor = total5Days >= 200 ? '#1a1a2e' : total5Days >= 150 ? '#6c3483' : total5Days >= 80 ? '#c0392b' : total5Days >= 50 ? '#f39c12' : '#27ae60';
-        marcadorCampos = L.circleMarker([LAT_CAMPOS, LON_CAMPOS], { radius:11, fillColor:cor, color:'#fff', weight:2, fillOpacity:0.9 })
-            .addTo(map).bindPopup(`<b>Campos do Jordão</b><br>5d: ${total5Days.toFixed(1)} mm<br>72h: ${total72.toFixed(1)} mm`);
+        const camposObj = pares.find(p => p.mun.ibge === CAMPOS.ibge);
+        const camposRes = camposObj ? camposObj.data : null;
+        if (camposRes && camposRes.hourly) {
+            const h = camposRes.hourly;
+            const soma = (endIdx, horas) => {
+                let s = 0;
+                const start = Math.max(0, endIdx - horas + 1);
+                for (let k = start; k <= endIdx; k++) {
+                    const v = h.precipitation[k];
+                    if (typeof v === 'number' && v > 0) s += v;
+                }
+                return s;
+            };
+            for (let i = h.time.length - 1; i >= Math.max(0, h.time.length - 48); i -= 12) {
+                const dt = new Date(h.time[i]);
+                const ts = dt.getTime();
+                const isToday = dt.toDateString() === new Date().toDateString();
+                const cls = isToday ? 'row-current' : '';
+
+                let quakeInfo = '—';
+                for (let q = 0; q < quakesOrdenados.length; q++) {
+                    if (quakesOrdenados[q].properties.time <= ts) {
+                        const p = quakesOrdenados[q].properties;
+                        const c = quakesOrdenados[q].geometry.coordinates;
+                        const dist = haversineKm(CAMPOS.lat, CAMPOS.lng, c[1], c[0]);
+                        quakeInfo = `<span class="mag-badge">M ${p.mag?.toFixed(1)}</span> ${p.place} (${c[2]} km prof. · ${dist.toFixed(0)} km dist.)`;
+                        break;
+                    }
+                }
+
+                adminRows += `
+                    <tr class="${cls}">
+                        <td>${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}<br><small>medição horária</small></td>
+                        <td class="col-inst">${(h.precipitation[i] || 0).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 24).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 72).toFixed(1).replace('.', ',')} mm</td>
+                        <td class="col-acum">${soma(i, 120).toFixed(1).replace('.', ',')} mm</td>
+                        <td>${(h.temperature_2m[i] || 0).toFixed(1).replace('.', ',')} °C</td>
+                        <td>${(h.wind_speed_10m[i] || 0).toFixed(1).replace('.', ',')} km/h</td>
+                        <td>${(h.uv_index?.[i] ?? '—')}</td>
+                        <td class="col-quake">${quakeInfo}</td>
+                    </tr>
+                `;
+            }
+        }
+        document.getElementById('tabela-dados').innerHTML = adminRows;
+
+        // Ordenação por 72h para gráfico de barras
+        const resultadosOrdenadosPor72h = [...resultados].sort((a, b) => b.rain72 - a.rain72);
+        chartBars.data.labels = resultadosOrdenadosPor72h.map(r =>
+            (r.mun.ibge === CAMPOS.ibge ? '📍 ' : '') + `${r.mun.name} (${r.mun.uf})`
+        );
+        chartBars.data.datasets[0].data = resultadosOrdenadosPor72h.map(r => +r.rain72.toFixed(1));
+        chartBars.data.datasets[0].backgroundColor = resultadosOrdenadosPor72h.map(r =>
+            r.mun.ibge === CAMPOS.ibge ? '#0284c7' : corRisco(r.risk72)
+        );
+        chartBars.data.datasets[0].borderColor = resultadosOrdenadosPor72h.map(r =>
+            r.mun.ibge === CAMPOS.ibge ? '#14532d' : 'transparent'
+        );
+        chartBars.data.datasets[0].borderWidth = resultadosOrdenadosPor72h.map(r =>
+            r.mun.ibge === CAMPOS.ibge ? 2.5 : 0
+        );
+        chartBars.update();
+
+        if (camposRes && camposRes.hourly) {
+            const h = camposRes.hourly;
+            const startIdx = Math.max(0, h.time.length - 48);
+            const labels = [], temps = [];
+            for (let i = startIdx; i < h.time.length; i += 3) {
+                const dt = new Date(h.time[i]);
+                labels.push(dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}));
+                temps.push(+((h.temperature_2m[i] || 0).toFixed(1)));
+            }
+            chartTemp.data.labels = labels;
+            chartTemp.data.datasets[0].data = temps;
+            chartTemp.update();
+        }
+
+        // Mapa sísmico global — apenas eventos M2.5+ (e o círculo de 500 km fica permanentemente)
+        if (quakeMarkersLayer) quakeMarkersLayer.clearLayers();
+        function corMag(mag) {
+            if (mag >= 7.0) return '#1a1a2e';
+            if (mag >= 6.0) return '#6c3483';
+            if (mag >= 5.0) return '#c0392b';
+            if (mag >= 4.0) return '#f39c12';
+            return '#27ae60';
+        }
+        quakesGlobais.forEach(q => {
+            const p = q.properties;
+            const c = q.geometry.coordinates;
+            if (c[0] == null || c[1] == null) return;
+            const mag = p.mag || 0;
+            const cor = corMag(mag);
+            const raio = Math.max(4, mag * 2.2);
+            const dt = new Date(p.time).toLocaleString('pt-BR');
+            const tsunami = p.tsunami === 1 ? '⚠️ Alerta de tsunami ativo<br>' : '';
+            if (mag >= 6.0) {
+                L.circleMarker([c[1], c[0]], { radius: raio + 6, color: cor, weight: 2, fillOpacity: 0, opacity: 0.6 }).addTo(quakeMarkersLayer);
+            }
+            L.circleMarker([c[1], c[0]], { radius: raio, fillColor: cor, color: '#fff', weight: 1.5, fillOpacity: 0.85 })
+                .addTo(quakeMarkersLayer).bindPopup(
+                    `<b>M ${mag.toFixed(1)} — ${p.place}</b><br>🕒 ${dt}<br>📏 Profundidade: ${c[2]} km<br>${tsunami}<a href="${p.url}" target="_blank" rel="noopener">Ver detalhes na USGS ↗</a>`
+                );
+        });
+
     } catch (e) {
         console.error(e); alert("Erro ao carregar dados. Verifique a conexão.");
     } finally {
@@ -363,7 +784,10 @@ async function carregarDados() {
     }
 }
 
-window.onload = () => { carregarDados(); carregarPrevisao(); };
+window.onload = () => {
+    initMapasECharts();
+    carregarDados();
+};
 </script>
 </body>
 </html>
