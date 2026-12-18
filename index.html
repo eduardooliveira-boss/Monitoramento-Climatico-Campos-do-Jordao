@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoramento Campos do Jordão v3.5.2 — Visão Usuário</title>
+    <title>Monitoramento Campos do Jordão v3.5.3 — Visão Usuário</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -16,7 +16,8 @@
         .app-version { position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#fff; font-size:0.68em; font-weight:700; padding:3px 8px; border-radius:10px; letter-spacing:0.4px; white-space:nowrap; }
 
         .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; gap:20px; max-width:1300px; margin:0 auto; }
-        .grid-map-history { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        /* Linha invertida: Memória 2000 (esquerda/menor) + Mapa Regional (direita/maior) */
+        .grid-map-history { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
         .card { background:var(--card-bg); border-radius:12px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
         .card h2 { font-size:1.05em; color:var(--primary); margin-top:0; margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
         .span-2 { grid-column:span 2; }
@@ -30,7 +31,6 @@
         .gauge-memory-tag small { display:block; font-weight:600; font-size:0.86em; opacity:0.85; }
         @keyframes pulseMem { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.05);} }
 
-        /* NOVO SELO DE 5 DIAS */
         .gauge-period-tag {
             position:absolute; top:58px; left:50%; transform:translateX(-50%);
             background:#0284c7; color:#fff;
@@ -126,7 +126,7 @@
 <body>
 
 <header class="header">
-    <span class="app-version" id="app-version-badge">v3.5.2</span>
+    <span class="app-version" id="app-version-badge">v3.5.3</span>
     <h1>🌲 Campos do Jordão - Monitoramento Comunitário</h1>
     <p>Prevenção e Memória: dados reais para a segurança da nossa cidade.</p>
 </header>
@@ -257,21 +257,8 @@
         <button class="btn" onclick="carregarDados()" id="btn-update-table">🔄 Atualizar Dados</button>
     </div>
 
-    <!-- 3 + 4. MAPA REGIONAL (MAIOR) + MEMÓRIA 2000 (MENOR) -->
+    <!-- 3 + 4. INVERTIDO: MEMÓRIA 2000 (ESQUERDA/MENOR) + MAPA REGIONAL (DIREITA/MAIOR) -->
     <div class="grid-map-history">
-        <div class="card">
-            <h2>Mapa Regional — Municípios Limítrofes</h2>
-            <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
-            <div id="map-regional"></div>
-            <div class="map-legend">
-                <span class="lg-baixo">&lt; 50mm</span>
-                <span class="lg-mod">50–79mm</span>
-                <span class="lg-alto">80–149mm</span>
-                <span class="lg-muito">150–199mm</span>
-                <span class="lg-ext">≥ 200mm</span>
-            </div>
-        </div>
-
         <div class="card">
             <h2>Memória: O Incidente de 2000</h2>
             <div class="history-text">
@@ -285,6 +272,19 @@
                     <a href="https://www.cptec.inpe.br/" target="_blank">INPE/CPTEC</a>
                     <a href="https://www.ibge.gov.br/" target="_blank">IBGE</a>
                 </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Mapa Regional — Municípios Limítrofes</h2>
+            <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
+            <div id="map-regional"></div>
+            <div class="map-legend">
+                <span class="lg-baixo">&lt; 50mm</span>
+                <span class="lg-mod">50–79mm</span>
+                <span class="lg-alto">80–149mm</span>
+                <span class="lg-muito">150–199mm</span>
+                <span class="lg-ext">≥ 200mm</span>
             </div>
         </div>
     </div>
@@ -356,7 +356,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 // ============ VERSÃO ============
-const APP_VERSION = "3.5.2";
+const APP_VERSION = "3.5.3";
 const APP_RELEASE_DATE = "2026-12-18";
 document.title = `Monitoramento Campos do Jordão v${APP_VERSION} — Visão Usuário`;
 const badge = document.getElementById('app-version-badge');
@@ -718,7 +718,6 @@ async function carregarDados() {
             }
         });
 
-        // Medidor com clareza total do acumulado em 5 dias
         atualizarAguaSVG(maxRain5d);
         document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1).replace('.', ',') + ' mm';
         document.getElementById('gauge-origin').innerText = 'Pior caso em 5 dias: ' + maxOrigem;
