@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoramento Campos do Jordão v3.5.3 — Visão Usuário</title>
+    <title>Monitoramento Campos do Jordão v3.6.0 — Visão Usuário</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -16,8 +16,8 @@
         .app-version { position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#fff; font-size:0.68em; font-weight:700; padding:3px 8px; border-radius:10px; letter-spacing:0.4px; white-space:nowrap; }
 
         .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; gap:20px; max-width:1300px; margin:0 auto; }
-        /* Linha invertida: Memória 2000 (esquerda/menor) + Mapa Regional (direita/maior) */
-        .grid-map-history { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        /* Linha do Mapa Regional (maior/2fr) + Medidor Ilustrativo (menor/1fr) */
+        .grid-map-gauge { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: stretch; }
         .card { background:var(--card-bg); border-radius:12px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
         .card h2 { font-size:1.05em; color:var(--primary); margin-top:0; margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
         .span-2 { grid-column:span 2; }
@@ -25,7 +25,7 @@
 
         /* MEDIDOR SVG */
         .gauge-container { display:flex; flex-direction:column; align-items:center; justify-content:space-between; flex:1; }
-        .gauge-stage { position:relative; width:100%; max-width:300px; margin:0 auto; padding-top:20px; }
+        .gauge-stage { position:relative; width:100%; max-width:280px; margin:0 auto; padding-top:20px; }
         .gauge-svg { width:100%; height:auto; display:block; overflow:visible; }
         .gauge-memory-tag { position:absolute; top:0; left:50%; transform:translateX(-50%); background:linear-gradient(135deg,#f59e0b,#d97706); color:#1c1917; font-weight:800; font-size:0.68em; padding:4px 8px; border-radius:8px; box-shadow:0 4px 12px rgba(245,158,11,0.45); animation:pulseMem 3s ease-in-out infinite; line-height:1.25; text-align:center; z-index:5; white-space:nowrap; }
         .gauge-memory-tag small { display:block; font-weight:600; font-size:0.86em; opacity:0.85; }
@@ -42,11 +42,11 @@
         }
 
         .gauge-readout { text-align:center; margin-top:4px; }
-        .gauge-readout .big { font-size:2.1em; font-weight:800; color:#0284c7; line-height:1; }
-        .gauge-readout .period { font-size:0.82em; font-weight:700; color:#1b4d3e; margin-top:3px; text-transform:uppercase; letter-spacing:0.3px; }
-        .gauge-readout .sub { font-size:0.76em; color:#64748b; margin-top:4px; }
-        .gauge-readout .eqv { font-size:0.82em; color:#b45309; font-weight:700; margin-top:4px; }
-        .gauge-readout .pct-mem { font-size:0.74em; color:#64748b; margin-top:3px; font-style:italic; }
+        .gauge-readout .big { font-size:2.0em; font-weight:800; color:#0284c7; line-height:1; }
+        .gauge-readout .period { font-size:0.8em; font-weight:700; color:#1b4d3e; margin-top:3px; text-transform:uppercase; letter-spacing:0.3px; }
+        .gauge-readout .sub { font-size:0.74em; color:#64748b; margin-top:4px; }
+        .gauge-readout .eqv { font-size:0.8em; color:#b45309; font-weight:700; margin-top:4px; }
+        .gauge-readout .pct-mem { font-size:0.72em; color:#64748b; margin-top:3px; font-style:italic; }
 
         /* PREVISÃO */
         .forecast-panel { background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 14px; margin-bottom:10px; font-size:0.84em; color:#1f2937; }
@@ -113,7 +113,7 @@
 
         @media (max-width:900px) {
             .dashboard-grid { grid-template-columns:1fr; }
-            .grid-map-history { grid-template-columns:1fr; }
+            .grid-map-gauge { grid-template-columns:1fr; }
             .span-2 { grid-column:span 1; }
             .app-version { position:static; display:inline-block; margin-bottom:8px; }
             .chart-canvas-wrap { height:320px; }
@@ -126,99 +126,32 @@
 <body>
 
 <header class="header">
-    <span class="app-version" id="app-version-badge">v3.5.3</span>
+    <span class="app-version" id="app-version-badge">v3.6.0</span>
     <h1>🌲 Campos do Jordão - Monitoramento Comunitário</h1>
     <p>Prevenção e Memória: dados reais para a segurança da nossa cidade.</p>
 </header>
 
 <div class="dashboard-grid">
 
-    <!-- 1. MEDIDOR -->
-    <div class="card">
-        <h2>Medidor Ilustrativo — Chuva Acumulada em 5 Dias</h2>
-        <p class="subtitle-sm">Prisma 3D com água em volume interno. Cada 100 mm = 1 caixa d'água (1.000 L em 10 m²).</p>
-        <div class="gauge-container">
-            <div class="gauge-stage">
-                <div class="gauge-memory-tag">
-                    🕰️ Virada 2000
-                    <small>453,2 mm · 4,53 caixas</small>
-                </div>
-                <div class="gauge-period-tag">💧 ACUMULADO 5 DIAS</div>
-
-                <svg class="gauge-svg" viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <linearGradient id="waterFront" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#7dd3fc"/><stop offset="40%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/>
-                        </linearGradient>
-                        <linearGradient id="waterSide" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#075985"/>
-                        </linearGradient>
-                        <linearGradient id="waterSurface" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#7dd3fc"/>
-                        </linearGradient>
-                        <linearGradient id="glassReflect" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="rgba(255,255,255,0.35)"/><stop offset="30%" stop-color="rgba(255,255,255,0.05)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/>
-                        </linearGradient>
-                        <clipPath id="clipFront"><polygon points="40,80 190,80 190,340 40,340"/></clipPath>
-                        <clipPath id="clipSide"><polygon points="190,80 260,40 260,300 190,340"/></clipPath>
-                    </defs>
-
-                    <g clip-path="url(#clipFront)">
-                        <rect id="water-front" x="40" y="340" width="150" height="0" fill="url(#waterFront)" opacity="0.9"/>
-                    </g>
-                    <g clip-path="url(#clipSide)">
-                        <polygon id="water-side" points="190,340 260,300 260,300 190,340" fill="url(#waterSide)" opacity="0.92"/>
-                    </g>
-                    <polygon id="water-surface" points="40,340 190,340 260,300 110,300" fill="url(#waterSurface)" opacity="0"/>
-
-                    <polygon points="40,80 190,80 190,340 40,340" fill="url(#glassReflect)" stroke="none"/>
-                    <polygon points="190,80 260,40 260,300 190,340" fill="rgba(15,23,42,0.12)" stroke="none"/>
-
-                    <g stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4">
-                        <line x1="40" y1="275" x2="190" y2="275"/>
-                        <line x1="40" y1="210" x2="190" y2="210"/>
-                        <line x1="40" y1="145" x2="190" y2="145"/>
-                        <line x1="40" y1="80"  x2="190" y2="80"/>
-                    </g>
-                    <g font-family="Segoe UI, Tahoma, sans-serif" font-size="11" font-weight="800" fill="#b45309">
-                        <rect x="196" y="267" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-                        <text x="219" y="279" text-anchor="middle">100 mm</text>
-                        <rect x="196" y="202" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-                        <text x="219" y="214" text-anchor="middle">200 mm</text>
-                        <rect x="196" y="137" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-                        <text x="219" y="149" text-anchor="middle">300 mm</text>
-                        <rect x="196" y="72" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-                        <text x="219" y="84" text-anchor="middle">400 mm</text>
-                    </g>
-
-                    <g stroke="#4d7c5f" stroke-width="2" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="0.8">
-                        <line x1="110" y1="40" x2="110" y2="300"/>
-                        <line x1="110" y1="300" x2="260" y2="300"/>
-                        <line x1="40" y1="340" x2="110" y2="300"/>
-                    </g>
-
-                    <g stroke="#14532d" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
-                        <polyline points="40,80 190,80 190,340 40,340 40,80"/>
-                        <polyline points="190,80 260,40 260,300 190,340"/>
-                        <polyline points="40,80 110,40 260,40 190,80"/>
-                    </g>
-                </svg>
+    <!-- 1. MEMÓRIA: O INCIDENTE DE 2000 (MOVIDO PARA O INÍCIO DA PÁGINA) -->
+    <div class="card span-2">
+        <h2>Memória: O Incidente de 2000</h2>
+        <div class="history-text">
+            <h3>⚠️ A Tragédia da Virada do Milênio</h3>
+            <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
+            <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em 8 a 10 vítimas fatais e 1.840 desabrigados.</p>
+            <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Acesse as fontes oficiais:</em></p>
+            <div class="links-box">
+                <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
+                <a href="https://www.saopaulo.sp.gov.br/defesacivil/" target="_blank">Defesa Civil SP</a>
+                <a href="https://www.cptec.inpe.br/" target="_blank">INPE/CPTEC</a>
+                <a href="https://www.ibge.gov.br/" target="_blank">IBGE</a>
             </div>
-
-            <div class="gauge-readout">
-                <div class="big" id="gauge-value">— mm</div>
-                <div class="period">💧 Acumulado em 5 dias (120h)</div>
-                <div class="sub" id="gauge-origin">Pior caso em 5 dias: —</div>
-                <div class="eqv" id="gauge-equiv">= — caixas d'água</div>
-                <div class="pct-mem" id="gauge-pct-mem">— % do acumulado da Virada 2000 (453,2 mm)</div>
-            </div>
-
-            <button class="btn" onclick="carregarDados()" id="btn-update-gauge">🔄 Atualizar</button>
         </div>
     </div>
 
-    <!-- 2. TABELA DE DADOS + PREVISÃO -->
-    <div class="card">
+    <!-- 2. TABELA DE DADOS + PREVISÃO (LARGURA TOTAL) -->
+    <div class="card span-2">
         <h2>Tabela de Dados</h2>
 
         <div class="forecast-panel" id="forecast-panel">
@@ -257,24 +190,8 @@
         <button class="btn" onclick="carregarDados()" id="btn-update-table">🔄 Atualizar Dados</button>
     </div>
 
-    <!-- 3 + 4. INVERTIDO: MEMÓRIA 2000 (ESQUERDA/MENOR) + MAPA REGIONAL (DIREITA/MAIOR) -->
-    <div class="grid-map-history">
-        <div class="card">
-            <h2>Memória: O Incidente de 2000</h2>
-            <div class="history-text">
-                <h3>⚠️ A Tragédia da Virada do Milênio</h3>
-                <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
-                <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em 8 a 10 vítimas fatais e 1.840 desabrigados.</p>
-                <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Acesse as fontes oficiais:</em></p>
-                <div class="links-box">
-                    <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
-                    <a href="https://www.saopaulo.sp.gov.br/defesacivil/" target="_blank">Defesa Civil SP</a>
-                    <a href="https://www.cptec.inpe.br/" target="_blank">INPE/CPTEC</a>
-                    <a href="https://www.ibge.gov.br/" target="_blank">IBGE</a>
-                </div>
-            </div>
-        </div>
-
+    <!-- 3. MAPA REGIONAL (MAIOR/ESQUERDA) + MEDIDOR ILUSTRATIVO (MENOR/DIREITA) -->
+    <div class="grid-map-gauge">
         <div class="card">
             <h2>Mapa Regional — Municípios Limítrofes</h2>
             <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
@@ -287,9 +204,92 @@
                 <span class="lg-ext">≥ 200mm</span>
             </div>
         </div>
+
+        <div class="card">
+            <h2>Medidor Ilustrativo — Chuva Acumulada em 5 Dias</h2>
+            <p class="subtitle-sm">Prisma 3D com água em volume interno. Cada 100 mm = 1 caixa d'água (1.000 L em 10 m²).</p>
+            <div class="gauge-container">
+                <div class="gauge-stage">
+                    <div class="gauge-memory-tag">
+                        🕰️ Virada 2000
+                        <small>453,2 mm · 4,53 caixas</small>
+                    </div>
+                    <div class="gauge-period-tag">💧 ACUMULADO 5 DIAS</div>
+
+                    <svg class="gauge-svg" viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="waterFront" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#7dd3fc"/><stop offset="40%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0369a1"/>
+                            </linearGradient>
+                            <linearGradient id="waterSide" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#075985"/>
+                            </linearGradient>
+                            <linearGradient id="waterSurface" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#7dd3fc"/>
+                            </linearGradient>
+                            <linearGradient id="glassReflect" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="rgba(255,255,255,0.35)"/><stop offset="30%" stop-color="rgba(255,255,255,0.05)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                            </linearGradient>
+                            <clipPath id="clipFront"><polygon points="40,80 190,80 190,340 40,340"/></clipPath>
+                            <clipPath id="clipSide"><polygon points="190,80 260,40 260,300 190,340"/></clipPath>
+                        </defs>
+
+                        <g clip-path="url(#clipFront)">
+                            <rect id="water-front" x="40" y="340" width="150" height="0" fill="url(#waterFront)" opacity="0.9"/>
+                        </g>
+                        <g clip-path="url(#clipSide)">
+                            <polygon id="water-side" points="190,340 260,300 260,300 190,340" fill="url(#waterSide)" opacity="0.92"/>
+                        </g>
+                        <polygon id="water-surface" points="40,340 190,340 260,300 110,300" fill="url(#waterSurface)" opacity="0"/>
+
+                        <polygon points="40,80 190,80 190,340 40,340" fill="url(#glassReflect)" stroke="none"/>
+                        <polygon points="190,80 260,40 260,300 190,340" fill="rgba(15,23,42,0.12)" stroke="none"/>
+
+                        <g stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4">
+                            <line x1="40" y1="275" x2="190" y2="275"/>
+                            <line x1="40" y1="210" x2="190" y2="210"/>
+                            <line x1="40" y1="145" x2="190" y2="145"/>
+                            <line x1="40" y1="80"  x2="190" y2="80"/>
+                        </g>
+                        <g font-family="Segoe UI, Tahoma, sans-serif" font-size="11" font-weight="800" fill="#b45309">
+                            <rect x="196" y="267" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                            <text x="219" y="279" text-anchor="middle">100 mm</text>
+                            <rect x="196" y="202" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                            <text x="219" y="214" text-anchor="middle">200 mm</text>
+                            <rect x="196" y="137" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                            <text x="219" y="149" text-anchor="middle">300 mm</text>
+                            <rect x="196" y="72" width="46" height="16" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+                            <text x="219" y="84" text-anchor="middle">400 mm</text>
+                        </g>
+
+                        <g stroke="#4d7c5f" stroke-width="2" stroke-dasharray="7 5" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="0.8">
+                            <line x1="110" y1="40" x2="110" y2="300"/>
+                            <line x1="110" y1="300" x2="260" y2="300"/>
+                            <line x1="40" y1="340" x2="110" y2="300"/>
+                        </g>
+
+                        <g stroke="#14532d" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
+                            <polyline points="40,80 190,80 190,340 40,340 40,80"/>
+                            <polyline points="190,80 260,40 260,300 190,340"/>
+                            <polyline points="40,80 110,40 260,40 190,80"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="gauge-readout">
+                    <div class="big" id="gauge-value">— mm</div>
+                    <div class="period">💧 Acumulado em 5 dias (120h)</div>
+                    <div class="sub" id="gauge-origin">Pior caso em 5 dias: —</div>
+                    <div class="eqv" id="gauge-equiv">= — caixas d'água</div>
+                    <div class="pct-mem" id="gauge-pct-mem">— % do acumulado da Virada 2000 (453,2 mm)</div>
+                </div>
+
+                <button class="btn" onclick="carregarDados()" id="btn-update-gauge">🔄 Atualizar</button>
+            </div>
+        </div>
     </div>
 
-    <!-- 5. MUNICÍPIOS MONITORADOS (16 MUNICÍPIOS) -->
+    <!-- 4. MUNICÍPIOS MONITORADOS (16 MUNICÍPIOS) -->
     <div class="card span-2">
         <h2>Municípios Monitorados</h2>
         <p class="subtitle-sm">
@@ -318,7 +318,7 @@
         </div>
     </div>
 
-    <!-- 6. GRÁFICOS + MAPA SÍSMICO GLOBAL -->
+    <!-- 5. GRÁFICOS + MAPA SÍSMICO GLOBAL -->
     <div class="card span-2">
         <h2>📊 Análise Climática Regional & Atividade Sísmica (Raio 5.000 km)</h2>
         <div class="charts-stack">
@@ -356,7 +356,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 // ============ VERSÃO ============
-const APP_VERSION = "3.5.3";
+const APP_VERSION = "3.6.0";
 const APP_RELEASE_DATE = "2026-12-18";
 document.title = `Monitoramento Campos do Jordão v${APP_VERSION} — Visão Usuário`;
 const badge = document.getElementById('app-version-badge');
