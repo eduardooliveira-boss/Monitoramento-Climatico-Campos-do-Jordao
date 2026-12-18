@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoramento Campos do Jordão v3.5.0 — Visão Usuário</title>
+    <title>Monitoramento Campos do Jordão v3.5.1 — Visão Usuário</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -15,7 +15,9 @@
         .header p { margin:0; font-size:0.9em; opacity:0.9; }
         .app-version { position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#fff; font-size:0.68em; font-weight:700; padding:3px 8px; border-radius:10px; letter-spacing:0.4px; white-space:nowrap; }
 
-        .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto auto auto; gap:20px; max-width:1300px; margin:0 auto; }
+        .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; gap:20px; max-width:1300px; margin:0 auto; }
+        /* Linha específica Mapa Regional (maior) + Memória 2000 (menor) */
+        .grid-map-history { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
         .card { background:var(--card-bg); border-radius:12px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
         .card h2 { font-size:1.05em; color:var(--primary); margin-top:0; margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
         .span-2 { grid-column:span 2; }
@@ -74,7 +76,7 @@
         .btn:hover { background:#143d31; }
         .btn:disabled { background:#64748b; cursor:wait; }
 
-        #map-regional { width:100%; height:480px; border-radius:8px; border:2px solid var(--border); z-index:1; }
+        #map-regional { width:100%; height:520px; border-radius:8px; border:2px solid var(--border); z-index:1; }
         .map-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:0.78em; color:#555; }
         .map-legend span::before { content:"● "; font-size:1em; }
         .lg-baixo::before { color:var(--ok); }
@@ -98,6 +100,7 @@
 
         @media (max-width:900px) {
             .dashboard-grid { grid-template-columns:1fr; }
+            .grid-map-history { grid-template-columns:1fr; }
             .span-2 { grid-column:span 1; }
             .app-version { position:static; display:inline-block; margin-bottom:8px; }
             .chart-canvas-wrap { height:320px; }
@@ -110,7 +113,7 @@
 <body>
 
 <header class="header">
-    <span class="app-version" id="app-version-badge">v3.5.0</span>
+    <span class="app-version" id="app-version-badge">v3.5.1</span>
     <h1>🌲 Campos do Jordão - Monitoramento Comunitário</h1>
     <p>Prevenção e Memória: dados reais para a segurança da nossa cidade.</p>
 </header>
@@ -237,33 +240,34 @@
         <button class="btn" onclick="carregarDados()" id="btn-update-table">🔄 Atualizar Dados</button>
     </div>
 
-    <!-- 3. MAPA REGIONAL -->
-    <div class="card">
-        <h2>Mapa Regional — Municípios Limítrofes</h2>
-        <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
-        <div id="map-regional"></div>
-        <div class="map-legend">
-            <span class="lg-baixo">&lt; 50mm</span>
-            <span class="lg-mod">50–79mm</span>
-            <span class="lg-alto">80–149mm</span>
-            <span class="lg-muito">150–199mm</span>
-            <span class="lg-ext">≥ 200mm</span>
+    <!-- 3 + 4. MAPA REGIONAL (MAIOR) + MEMÓRIA 2000 (MENOR) -->
+    <div class="grid-map-history">
+        <div class="card">
+            <h2>Mapa Regional — Municípios Limítrofes</h2>
+            <p class="subtitle-sm">Os 7 limítrofes oficiais (3 em MG + 4 em SP, incluindo São Bento do Sapucaí) + Campos do Jordão. Contornos via IBGE.</p>
+            <div id="map-regional"></div>
+            <div class="map-legend">
+                <span class="lg-baixo">&lt; 50mm</span>
+                <span class="lg-mod">50–79mm</span>
+                <span class="lg-alto">80–149mm</span>
+                <span class="lg-muito">150–199mm</span>
+                <span class="lg-ext">≥ 200mm</span>
+            </div>
         </div>
-    </div>
 
-    <!-- 4. HISTÓRICO -->
-    <div class="card">
-        <h2>Memória: O Incidente de 2000</h2>
-        <div class="history-text">
-            <h3>⚠️ A Tragédia da Virada do Milênio</h3>
-            <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
-            <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em 8 a 10 vítimas fatais e 1.840 desabrigados.</p>
-            <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Acesse as fontes oficiais:</em></p>
-            <div class="links-box">
-                <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
-                <a href="https://www.saopaulo.sp.gov.br/defesacivil/" target="_blank">Defesa Civil SP</a>
-                <a href="https://www.cptec.inpe.br/" target="_blank">INPE/CPTEC</a>
-                <a href="https://www.ibge.gov.br/" target="_blank">IBGE</a>
+        <div class="card">
+            <h2>Memória: O Incidente de 2000</h2>
+            <div class="history-text">
+                <h3>⚠️ A Tragédia da Virada do Milênio</h3>
+                <p>Na virada de 1999 para 2000, a região da Serra da Mantiqueira sofreu com a atuação da ZCAS (Zona de Convergência do Atlântico Sul). Em apenas 5 dias (31/12/1999 a 04/01/2000), choveu <strong>453,2 mm</strong> em Campos do Jordão.</p>
+                <p>Esse volume (mais de 4 caixas d'água por m²) ocasionou um dos maiores desastres socioambientais da cidade. O bairro do Britador foi severamente atingido por deslizamentos massivos, resultando em 8 a 10 vítimas fatais e 1.840 desabrigados.</p>
+                <p>Este painel existe para que a cidade nunca se esqueça e esteja sempre preparada. <em>Acesse as fontes oficiais:</em></p>
+                <div class="links-box">
+                    <a href="https://www.cemaden.gov.br/" target="_blank">CEMADEN</a>
+                    <a href="https://www.saopaulo.sp.gov.br/defesacivil/" target="_blank">Defesa Civil SP</a>
+                    <a href="https://www.cptec.inpe.br/" target="_blank">INPE/CPTEC</a>
+                    <a href="https://www.ibge.gov.br/" target="_blank">IBGE</a>
+                </div>
             </div>
         </div>
     </div>
@@ -335,7 +339,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 // ============ VERSÃO ============
-const APP_VERSION = "3.5.0";
+const APP_VERSION = "3.5.1";
 const APP_RELEASE_DATE = "2026-12-18";
 document.title = `Monitoramento Campos do Jordão v${APP_VERSION} — Visão Usuário`;
 const badge = document.getElementById('app-version-badge');
@@ -344,7 +348,6 @@ if (badge) badge.textContent = `v${APP_VERSION} · ${APP_RELEASE_DATE}`;
 // ============ GEOGRAFIA COMPLETA (16 MUNICÍPIOS) ============
 const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700, tipo: "sede" };
 const VIZINHOS = [
-    // 7 Limítrofes oficiais
     { name: "Brazópolis",              uf: "MG", lat: -22.4740, lng: -45.6080, ibge: 3108909, tipo: "limitrofe" },
     { name: "Piranguçu",               uf: "MG", lat: -22.5270, lng: -45.4950, ibge: 3150901, tipo: "limitrofe" },
     { name: "Wenceslau Braz",          uf: "MG", lat: -22.5340, lng: -45.3630, ibge: 3172202, tipo: "limitrofe" },
@@ -353,14 +356,12 @@ const VIZINHOS = [
     { name: "Santo Antônio do Pinhal", uf: "SP", lat: -22.8270, lng: -45.6630, ibge: 3548203, tipo: "limitrofe" },
     { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609, tipo: "limitrofe" },
 
-    // Cidades-chave SP
     { name: "Taubaté",                 uf: "SP", lat: -23.0260, lng: -45.5550, ibge: 3554102, tipo: "chave" },
     { name: "São José dos Campos",     uf: "SP", lat: -23.1896, lng: -45.8841, ibge: 3549904, tipo: "chave" },
     { name: "Aparecida",               uf: "SP", lat: -22.8470, lng: -45.2280, ibge: 3502507, tipo: "chave" },
     { name: "Caçapava",                uf: "SP", lat: -23.1000, lng: -45.7070, ibge: 3508504, tipo: "chave" },
     { name: "Monte Verde",             uf: "SP", lat: -22.8600, lng: -46.0400, ibge: 3110509, tipo: "chave" },
 
-    // Mineiros chave
     { name: "Itajubá",                 uf: "MG", lat: -22.4256, lng: -45.4528, ibge: 3132404, tipo: "mineiro" },
     { name: "Paraisópolis",            uf: "MG", lat: -22.5544, lng: -45.7794, ibge: 3147303, tipo: "mineiro" },
     { name: "São Lourenço",            uf: "MG", lat: -22.1161, lng: -45.0542, ibge: 3165206, tipo: "mineiro" }
@@ -506,7 +507,6 @@ async function carregarMalha(m) {
 }
 
 function initMapasECharts() {
-    // Mapa regional
     mapRegional = L.map('map-regional').setView([-22.68, -45.55], 9);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18, attribution: '&copy; OpenStreetMap · Malhas: IBGE'
@@ -518,7 +518,6 @@ function initMapasECharts() {
         }
     });
 
-    // Gráfico de barras — chuva 3 dias (72h) ordenado por risco (todos os 16 municípios)
     chartBars = new Chart(document.getElementById('chart-bars'), {
         type: 'bar',
         data: { labels: [], datasets: [{ label: 'Chuva 72h (mm)', data: [], backgroundColor: [], borderColor: [], borderWidth: [], borderRadius: 6 }] },
@@ -549,7 +548,6 @@ function initMapasECharts() {
         }
     });
 
-    // Gráfico de linha — temperatura 48h
     chartTemp = new Chart(document.getElementById('chart-temp'), {
         type: 'line',
         data: { labels: [], datasets: [{ label: 'Temperatura (°C)', data: [], borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', tension: 0.3, fill: true, pointRadius: 3 }] },
@@ -575,14 +573,13 @@ function initMapasECharts() {
         }
     });
 
-    // Mapa sísmico global com círculo de 5.000 km ao redor de Campos do Jordão
     mapQuakes = L.map('map-quakes', { worldCopyJump: true, minZoom: 2, maxZoom: 10 }).setView([-15, -45], 3);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18, attribution: '&copy; OpenStreetMap · Dados: USGS'
     }).addTo(mapQuakes);
 
     L.circle([CAMPOS.lat, CAMPOS.lng], {
-        radius: 5000000, // 5.000 km em metros
+        radius: 5000000,
         color: '#0284c7',
         weight: 2,
         dashArray: '6 4',
@@ -648,7 +645,6 @@ async function carregarDados() {
             quakesGlobais = usgsData.features || [];
         } catch (e) { console.warn("USGS indisponível:", e); }
 
-        // Filtra apenas abalos sísmicos num raio de 5.000 km de Campos do Jordão
         const quakes5000 = quakesGlobais
             .filter(q => {
                 const c = q.geometry?.coordinates;
@@ -705,14 +701,12 @@ async function carregarDados() {
             }
         });
 
-        // Medidor
         atualizarAguaSVG(maxRain5d);
         document.getElementById('gauge-value').innerText = maxRain5d.toFixed(1).replace('.', ',') + ' mm';
         document.getElementById('gauge-origin').innerText = 'Maior acumulado (5 dias): ' + maxOrigem;
         const caixas = maxRain5d / MM_PER_CAIXA;
         document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
 
-        // Tabela de dados
         const quakesOrdenados = [...quakes5000].sort((a,b) => b.properties.time - a.properties.time);
         let adminRows = `
             <tr class="row-2000">
@@ -770,7 +764,6 @@ async function carregarDados() {
         }
         document.getElementById('tabela-dados').innerHTML = adminRows;
 
-        // Tabela de municípios monitorados (16 municípios ordenados por 72h)
         const resultadosOrdenadosPor72h = [...resultados].sort((a, b) => b.rain72 - a.rain72);
         let vizRows = '';
         resultadosOrdenadosPor72h.forEach((r, pos) => {
@@ -791,7 +784,6 @@ async function carregarDados() {
         });
         document.getElementById('tabela-vizinhos').innerHTML = vizRows;
 
-        // Gráfico de barras: TODOS os 16 municípios, ordenados por 72h, Campos em azul-cobalto
         chartBars.data.labels = resultadosOrdenadosPor72h.map(r =>
             (r.mun.ibge === CAMPOS.ibge ? '📍 ' : '') + `${r.mun.name} (${r.mun.uf})`
         );
