@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoramento Campos do Jordão v3.4.0 — Visão Usuário</title>
+    <title>Monitoramento Campos do Jordão v3.5.0 — Visão Usuário</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
@@ -15,7 +15,7 @@
         .header p { margin:0; font-size:0.9em; opacity:0.9; }
         .app-version { position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#fff; font-size:0.68em; font-weight:700; padding:3px 8px; border-radius:10px; letter-spacing:0.4px; white-space:nowrap; }
 
-        .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto auto; gap:20px; max-width:1300px; margin:0 auto; }
+        .dashboard-grid { display:grid; grid-template-columns:1fr 2fr; grid-template-rows:auto auto auto auto; gap:20px; max-width:1300px; margin:0 auto; }
         .card { background:var(--card-bg); border-radius:12px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.05); border:1px solid var(--border); display:flex; flex-direction:column; }
         .card h2 { font-size:1.05em; color:var(--primary); margin-top:0; margin-bottom:12px; border-bottom:2px solid var(--bg); padding-bottom:8px; text-transform:uppercase; letter-spacing:0.5px; }
         .span-2 { grid-column:span 2; }
@@ -63,6 +63,8 @@
         .b-alto { background:#f5b7b1; color:#78281f; }
         .b-muito { background:#e8daef; color:#4a235a; }
         .b-ext { background:#d5d8dc; color:#17202a; }
+        .b-lim { background:#e0f2fe; color:#075985; }
+        .b-chave { background:#ede9fe; color:#5b21b6; }
 
         .uf-tag { display:inline-block; padding:1px 6px; border-radius:4px; font-size:0.78em; font-weight:700; }
         .uf-sp { background:#dbeafe; color:#1e40af; }
@@ -108,7 +110,7 @@
 <body>
 
 <header class="header">
-    <span class="app-version" id="app-version-badge">v3.4.0</span>
+    <span class="app-version" id="app-version-badge">v3.5.0</span>
     <h1>🌲 Campos do Jordão - Monitoramento Comunitário</h1>
     <p>Prevenção e Memória: dados reais para a segurança da nossa cidade.</p>
 </header>
@@ -211,7 +213,7 @@
 
         <div class="source-line" style="font-size:0.76em; color:#64748b; margin-bottom:6px; line-height:1.4;">
             📊 Fonte dos dados horários: <strong>Open-Meteo</strong> (modelos DWD ICON / NOAA GFS / ECMWF IFS) · Dados reais dos últimos 5 dias (sem previsão)<br>
-            Cada linha mostra a <strong>chuva no instante</strong> (mm/h) e os <strong>acumulados reais</strong> em 24h, 72h e 5 dias. A coluna de <strong>Abalos Sísmicos</strong> exibe apenas eventos num raio de 500 km de Campos do Jordão.
+            Cada linha mostra a <strong>chuva no instante</strong> (mm/h) e os <strong>acumulados reais</strong> em 24h, 72h e 5 dias. A coluna de <strong>Abalos Sísmicos</strong> exibe apenas eventos num raio de <strong>5.000 km</strong> de Campos do Jordão.
         </div>
 
         <div class="table-container">
@@ -226,7 +228,7 @@
                         <th>Temp<small>°C</small></th>
                         <th>Vento<small>km/h</small></th>
                         <th>UV<small>índice</small></th>
-                        <th>Abalo Sísmico<small>raio 500 km</small></th>
+                        <th>Abalo Sísmico<small>raio 5.000 km</small></th>
                     </tr>
                 </thead>
                 <tbody id="tabela-dados"></tbody>
@@ -266,9 +268,38 @@
         </div>
     </div>
 
-    <!-- 5. GRÁFICOS + MAPA SÍSMICO GLOBAL -->
+    <!-- 5. MUNICÍPIOS MONITORADOS (16 MUNICÍPIOS) -->
     <div class="card span-2">
-        <h2>📊 Análise Climática Regional & Atividade Sísmica (Raio 500 km)</h2>
+        <h2>Municípios Monitorados</h2>
+        <p class="subtitle-sm">
+            <strong>Limítrofes:</strong> Brazópolis (MG), Piranguçu (MG), Wenceslau Braz (MG), Guaratinguetá (SP), Pindamonhangaba (SP), Santo Antônio do Pinhal (SP) e São Bento do Sapucaí (SP).
+            <strong>Chave SP:</strong> Taubaté, São José dos Campos, Aparecida, Caçapava e Monte Verde.
+            <strong>Mineiros:</strong> Itajubá, Paraisópolis, Brazópolis e São Lourenço.
+            <br><strong>Ordenado por chuva acumulada em 3 dias (72h) decrescente</strong> — alinhado diretamente ao Risco 72h. A coluna de 5 dias serve como contexto semanal.
+        </p>
+        <div class="table-container" style="max-height:520px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Município</th>
+                        <th>UF</th>
+                        <th>Tipo</th>
+                        <th>Chuva Agora<small>mm/h</small></th>
+                        <th>Vento<small>km/h</small></th>
+                        <th>Hoje<small>mm</small></th>
+                        <th>3 dias (72h)<small>mm · ordena</small></th>
+                        <th>5 dias<small>mm · contexto</small></th>
+                        <th>Risco 72h</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-vizinhos"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 6. GRÁFICOS + MAPA SÍSMICO GLOBAL -->
+    <div class="card span-2">
+        <h2>📊 Análise Climática Regional & Atividade Sísmica (Raio 5.000 km)</h2>
         <div class="charts-stack">
 
             <div class="chart-box">
@@ -282,7 +313,7 @@
             </div>
 
             <div class="chart-box">
-                <h4>3. Mapa — Abalos sísmicos globais (últimos 7 dias, M2.5+) com raio de 500 km destacado</h4>
+                <h4>3. Mapa — Abalos sísmicos globais (últimos 7 dias, M2.5+) com raio de 5.000 km destacado</h4>
                 <div id="map-quakes" class="chart-canvas-wrap map-wrap"></div>
             </div>
 
@@ -295,7 +326,7 @@
             <span><b style="color:#c0392b;">●</b> M 5.0–5.9 / Risco alto</span>
             <span><b style="color:#6c3483;">●</b> M 6.0–6.9 / Muito alto</span>
             <span><b style="color:#1a1a2e;">●</b> M 7.0+ / Extremo</span>
-            <span style="color:#64748b;">Fonte: USGS (feed 2.5_week) · Círculo tracejado = raio de 500 km de Campos do Jordão</span>
+            <span style="color:#64748b;">Fonte: USGS (feed 2.5_week) · Círculo tracejado = raio de 5.000 km de Campos do Jordão</span>
         </div>
     </div>
 
@@ -304,25 +335,38 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 // ============ VERSÃO ============
-const APP_VERSION = "3.4.0";
+const APP_VERSION = "3.5.0";
 const APP_RELEASE_DATE = "2026-12-18";
 document.title = `Monitoramento Campos do Jordão v${APP_VERSION} — Visão Usuário`;
 const badge = document.getElementById('app-version-badge');
 if (badge) badge.textContent = `v${APP_VERSION} · ${APP_RELEASE_DATE}`;
 
-// ============ GEOGRAFIA ============
+// ============ GEOGRAFIA COMPLETA (16 MUNICÍPIOS) ============
 const CAMPOS = { name: "Campos do Jordão", uf: "SP", lat: -22.7380, lng: -45.5910, ibge: 3509700, tipo: "sede" };
 const VIZINHOS = [
+    // 7 Limítrofes oficiais
     { name: "Brazópolis",              uf: "MG", lat: -22.4740, lng: -45.6080, ibge: 3108909, tipo: "limitrofe" },
     { name: "Piranguçu",               uf: "MG", lat: -22.5270, lng: -45.4950, ibge: 3150901, tipo: "limitrofe" },
     { name: "Wenceslau Braz",          uf: "MG", lat: -22.5340, lng: -45.3630, ibge: 3172202, tipo: "limitrofe" },
     { name: "Guaratinguetá",           uf: "SP", lat: -22.8160, lng: -45.1930, ibge: 3518404, tipo: "limitrofe" },
     { name: "Pindamonhangaba",         uf: "SP", lat: -22.9230, lng: -45.4610, ibge: 3538006, tipo: "limitrofe" },
     { name: "Santo Antônio do Pinhal", uf: "SP", lat: -22.8270, lng: -45.6630, ibge: 3548203, tipo: "limitrofe" },
-    { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609, tipo: "limitrofe" }
+    { name: "São Bento do Sapucaí",    uf: "SP", lat: -22.6880, lng: -45.7320, ibge: 3548609, tipo: "limitrofe" },
+
+    // Cidades-chave SP
+    { name: "Taubaté",                 uf: "SP", lat: -23.0260, lng: -45.5550, ibge: 3554102, tipo: "chave" },
+    { name: "São José dos Campos",     uf: "SP", lat: -23.1896, lng: -45.8841, ibge: 3549904, tipo: "chave" },
+    { name: "Aparecida",               uf: "SP", lat: -22.8470, lng: -45.2280, ibge: 3502507, tipo: "chave" },
+    { name: "Caçapava",                uf: "SP", lat: -23.1000, lng: -45.7070, ibge: 3508504, tipo: "chave" },
+    { name: "Monte Verde",             uf: "SP", lat: -22.8600, lng: -46.0400, ibge: 3110509, tipo: "chave" },
+
+    // Mineiros chave
+    { name: "Itajubá",                 uf: "MG", lat: -22.4256, lng: -45.4528, ibge: 3132404, tipo: "mineiro" },
+    { name: "Paraisópolis",            uf: "MG", lat: -22.5544, lng: -45.7794, ibge: 3147303, tipo: "mineiro" },
+    { name: "São Lourenço",            uf: "MG", lat: -22.1161, lng: -45.0542, ibge: 3165206, tipo: "mineiro" }
 ];
 const TODOS_MUNICIPIOS = [CAMPOS, ...VIZINHOS];
-const LIMITROFES_E_SEDE = TODOS_MUNICIPIOS;
+const LIMITROFES_E_SEDE = TODOS_MUNICIPIOS.filter(m => m.tipo === 'sede' || m.tipo === 'limitrofe');
 
 const MEMORIA_2000 = 453.2;
 const MM_PER_CAIXA = 100;
@@ -343,11 +387,20 @@ function badgeRisco(r) {
     const lbl = { ext: 'EXTREMO', muito: 'MUITO ALTO', alto: 'ALTO', mod: 'MODERADO', baixo: 'BAIXO' }[r];
     return `<span class="badge ${cls}">${lbl}</span>`;
 }
+function badgeTipo(t) {
+    const map = {
+        'sede':      { c: 'b-lim',   l: 'SEDE' },
+        'limitrofe': { c: 'b-lim',   l: 'LIMÍTROFE' },
+        'chave':     { c: 'b-chave', l: 'CHAVE' },
+        'mineiro':   { c: 'b-chave', l: 'MG' }
+    };
+    const x = map[t] || { c: 'b-lim', l: t };
+    return `<span class="badge ${x.c}">${x.l}</span>`;
+}
 function ufTag(uf) {
     return `<span class="uf-tag ${uf === 'MG' ? 'uf-mg' : 'uf-sp'}">${uf}</span>`;
 }
 
-// Distância geodésica (Haversine) em km — usada para filtrar abalos sísmicos no raio de 500 km
 function haversineKm(lat1, lon1, lat2, lon2) {
     const R = 6371;
     const toRad = x => x * Math.PI / 180;
@@ -403,7 +456,6 @@ async function carregarPrevisao() {
     }
 }
 
-// ============ MAPAS E GRÁFICOS ============
 let mapRegional, marcadoresRegionais = {};
 let mapQuakes, quakeMarkersLayer;
 let chartBars, chartTemp;
@@ -466,7 +518,7 @@ function initMapasECharts() {
         }
     });
 
-    // Gráfico de barras — chuva 3 dias (72h) ordenado por risco
+    // Gráfico de barras — chuva 3 dias (72h) ordenado por risco (todos os 16 municípios)
     chartBars = new Chart(document.getElementById('chart-bars'), {
         type: 'bar',
         data: { labels: [], datasets: [{ label: 'Chuva 72h (mm)', data: [], backgroundColor: [], borderColor: [], borderWidth: [], borderRadius: 6 }] },
@@ -523,25 +575,23 @@ function initMapasECharts() {
         }
     });
 
-    // Mapa sísmico global com círculo de 500 km ao redor de Campos do Jordão
+    // Mapa sísmico global com círculo de 5.000 km ao redor de Campos do Jordão
     mapQuakes = L.map('map-quakes', { worldCopyJump: true, minZoom: 2, maxZoom: 10 }).setView([-15, -45], 3);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18, attribution: '&copy; OpenStreetMap · Dados: USGS'
     }).addTo(mapQuakes);
 
-    // Círculo de 500 km ao redor de Campos do Jordão
     L.circle([CAMPOS.lat, CAMPOS.lng], {
-        radius: 500000, // 500 km em metros
+        radius: 5000000, // 5.000 km em metros
         color: '#0284c7',
         weight: 2,
         dashArray: '6 4',
         fillColor: '#0284c7',
-        fillOpacity: 0.06
-    }).addTo(mapQuakes).bindPopup('<b>Raio de 500 km</b><br>Área de abrangência sísmica monitorada ao redor de Campos do Jordão');
+        fillOpacity: 0.05
+    }).addTo(mapQuakes).bindPopup('<b>Raio de 5.000 km</b><br>Área de abrangência sísmica monitorada ao redor de Campos do Jordão');
 
-    // Marcador da sede
     L.marker([CAMPOS.lat, CAMPOS.lng]).addTo(mapQuakes)
-        .bindPopup('<b>Campos do Jordão</b><br>Centro do raio de 500 km');
+        .bindPopup('<b>Campos do Jordão</b><br>Centro do raio de 5.000 km');
 
     const WorldReset = L.Control.extend({
         options: { position: 'topleft' },
@@ -598,12 +648,12 @@ async function carregarDados() {
             quakesGlobais = usgsData.features || [];
         } catch (e) { console.warn("USGS indisponível:", e); }
 
-        // Filtra apenas abalos sísmicos num raio de 500 km de Campos do Jordão
-        const quakes500 = quakesGlobais
+        // Filtra apenas abalos sísmicos num raio de 5.000 km de Campos do Jordão
+        const quakes5000 = quakesGlobais
             .filter(q => {
                 const c = q.geometry?.coordinates;
                 if (!c || c[0] == null || c[1] == null) return false;
-                return haversineKm(CAMPOS.lat, CAMPOS.lng, c[1], c[0]) <= 500;
+                return haversineKm(CAMPOS.lat, CAMPOS.lng, c[1], c[0]) <= 5000;
             })
             .sort((a, b) => b.properties.time - a.properties.time);
 
@@ -643,14 +693,16 @@ async function carregarDados() {
 
             resultados.push({ mun, rain5d, rain72, rainHoje, rainAgora, risk72 });
 
-            if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
-            marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
-                radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
-                fillColor: corRisco(risk72),
-                color: '#fff', weight: 2.5, fillOpacity: 0.95
-            }).addTo(mapRegional).bindPopup(
-                `<b>${mun.name} (${mun.uf})</b><br>Chuva 5d: ${rain5d.toFixed(1)} mm<br>Chuva 72h: ${rain72.toFixed(1)} mm<br>Hoje: ${rainHoje.toFixed(1)} mm<br>Risco: ${risk72.toUpperCase()}`
-            );
+            if (mun.tipo === 'sede' || mun.tipo === 'limitrofe') {
+                if (marcadoresRegionais[mun.name]) mapRegional.removeLayer(marcadoresRegionais[mun.name]);
+                marcadoresRegionais[mun.name] = L.circleMarker([mun.lat, mun.lng], {
+                    radius: mun.ibge === CAMPOS.ibge ? 11 : 8,
+                    fillColor: corRisco(risk72),
+                    color: '#fff', weight: 2.5, fillOpacity: 0.95
+                }).addTo(mapRegional).bindPopup(
+                    `<b>${mun.name} (${mun.uf})</b><br>Chuva 5d: ${rain5d.toFixed(1)} mm<br>Chuva 72h: ${rain72.toFixed(1)} mm<br>Hoje: ${rainHoje.toFixed(1)} mm<br>Risco: ${risk72.toUpperCase()}`
+                );
+            }
         });
 
         // Medidor
@@ -661,7 +713,7 @@ async function carregarDados() {
         document.getElementById('gauge-equiv').innerText = `= ${caixas.toFixed(2).replace('.', ',')} caixas d'água`;
 
         // Tabela de dados
-        const quakesOrdenados = [...quakes500].sort((a,b) => b.properties.time - a.properties.time);
+        const quakesOrdenados = [...quakes5000].sort((a,b) => b.properties.time - a.properties.time);
         let adminRows = `
             <tr class="row-2000">
                 <td>31/12/1999 – 04/01/2000<br><small>5 dias</small></td>
@@ -718,8 +770,28 @@ async function carregarDados() {
         }
         document.getElementById('tabela-dados').innerHTML = adminRows;
 
-        // Ordenação por 72h para gráfico de barras
+        // Tabela de municípios monitorados (16 municípios ordenados por 72h)
         const resultadosOrdenadosPor72h = [...resultados].sort((a, b) => b.rain72 - a.rain72);
+        let vizRows = '';
+        resultadosOrdenadosPor72h.forEach((r, pos) => {
+            const isCampos = r.mun.ibge === CAMPOS.ibge;
+            vizRows += `
+                <tr ${isCampos ? 'style="font-weight:bold; background:#f0fdf4;"' : ''}>
+                    <td>${pos + 1}º · ${isCampos ? '📍 ' : ''}${r.mun.name}</td>
+                    <td>${ufTag(r.mun.uf)}</td>
+                    <td>${badgeTipo(r.mun.tipo)}</td>
+                    <td class="col-inst">${r.rainAgora.toFixed(1).replace('.', ',')}</td>
+                    <td>${(r.rainAgora !== null && r.rainAgora !== undefined) ? r.rain72.toFixed(1).replace('.', ',') : '—'}</td>
+                    <td class="col-acum">${r.rainHoje.toFixed(1).replace('.', ',')}</td>
+                    <td class="col-acum"><strong>${r.rain72.toFixed(1).replace('.', ',')}</strong></td>
+                    <td class="col-acum">${r.rain5d.toFixed(1).replace('.', ',')}</td>
+                    <td>${badgeRisco(r.risk72)}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('tabela-vizinhos').innerHTML = vizRows;
+
+        // Gráfico de barras: TODOS os 16 municípios, ordenados por 72h, Campos em azul-cobalto
         chartBars.data.labels = resultadosOrdenadosPor72h.map(r =>
             (r.mun.ibge === CAMPOS.ibge ? '📍 ' : '') + `${r.mun.name} (${r.mun.uf})`
         );
@@ -749,7 +821,6 @@ async function carregarDados() {
             chartTemp.update();
         }
 
-        // Mapa sísmico global — apenas eventos M2.5+ (e o círculo de 500 km fica permanentemente)
         if (quakeMarkersLayer) quakeMarkersLayer.clearLayers();
         function corMag(mag) {
             if (mag >= 7.0) return '#1a1a2e';
